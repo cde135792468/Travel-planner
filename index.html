@@ -30,7 +30,7 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     共用裝置上的本機資料不會因登出而清除。</small>
   `;
 
-  const entry=document.createElement('section');entry.id='entry';entry.className='entry';entry.innerHTML='<small>TRAVEL PLANNER · V2.2</small><h1>旅途</h1><p>每一段旅程，都是故事。</p><h2>歡迎回來</h2><div id="entryFields"></div><p id="entryStatus" role="status">正在確認登入狀態…</p><button id="guestEnter">以訪客身分繼續</button><p><small>訪客資料保留在此瀏覽器。此測試版尚未完成帳號隔離，請勿在共用裝置輸入私人資料。</small></p>';
+  const entry=document.createElement('section');entry.id='entry';entry.className='entry';entry.innerHTML='<small>TRAVEL PLANNER · V2.2</small><h1>旅途</h1><p>每一段旅程，都是故事。</p><h2>歡迎回來</h2><div id="entryFields"></div><p id="entryStatus" role="status">正在確認登入狀態…</p><button id="guestEnter">以訪客身分繼續</button><p><small>訪客資料保留在此瀏覽器。會員與訪客使用不同本機工作區；舊旅程保留於訪客模式。測試版仍請勿輸入私人資料。</small></p>';
   document.querySelector('main').before(entry);
   panel.id='memberPanel';panel.hidden=true;document.querySelector('main').append(panel);
   const fields=entry.querySelector('#entryFields');
@@ -39,6 +39,13 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
   fields.append(authButtons);panel.append(panel.querySelector('#cloudLogout'));
   document.querySelector('main').hidden=true;
   let guest=false, recovery=false;
+  let scope='guest';
+  const originalSave=save;
+  const localKeys=['travelPlanner','travelTripsV2','travelActive'];
+  function scopedKey(k){return scope==='guest'?k:'travelMember:'+scope+':'+k}
+  save=function(){trips[active]=s;try{localStorage.setItem(scopedKey('travelPlanner'),JSON.stringify(s));localStorage.setItem(scopedKey('travelTripsV2'),JSON.stringify(trips));localStorage.setItem(scopedKey('travelActive'),String(active));$('storageStatus').textContent='已儲存至目前工作區'}catch{$('storageStatus').textContent='本機儲存失敗'}refreshTrips();$('dc').textContent=s.days;$('pc').textContent=s.items.length;$('bc').textContent=money(s.budget-s.expenses.reduce((a,b)=>a+Number(b.amount),0))};
+  function changeScope(next){if(scope===next)return;scope=next;let loaded=null;try{loaded=JSON.parse(localStorage.getItem(scopedKey('travelTripsV2')))}catch{};trips=Array.isArray(loaded)&&loaded.length?loaded:[{...fresh(),name:'新旅程',items:[]}];active=0;try{active=Math.max(0,Math.min(trips.length-1,Number(localStorage.getItem(scopedKey('travelActive')))||0))}catch{};s=trips[active];selectedDay=1;init();render()}
+
   function showScreen(name){
     entry.hidden=name!=='entry';document.querySelector('main').hidden=name==='entry';
     document.getElementById('screenNav').hidden=name==='entry';
@@ -46,7 +53,7 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     document.getElementById('homeScreen').hidden=name!=='home';
     panel.hidden=name!=='member';
     if(name==='home'){
-      document.getElementById('homeIdentity').textContent=guest?'訪客 · 本機工作區':'會員 · 本機工作區（隔離尚待驗收）';
+      document.getElementById('homeIdentity').textContent=guest?'訪客 · 本機工作區':'會員 · 個人本機工作區';
       const grid=document.getElementById('tripGrid');grid.replaceChildren();
       trips.forEach((t,i)=>{const b=document.createElement('button');b.className='tripTile';const title=document.createElement('strong');title.textContent=t.name;b.append(title,document.createTextNode((t.start||'日期未定')+' · '+t.days+' 天'));b.onclick=()=>{switchTrip(i);showScreen('editor')};grid.append(b)});
     }
@@ -223,6 +230,7 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
 
     const changed=account!==next;
     account = next;
+    changeScope(next||'guest');
     if(event==='PASSWORD_RECOVERY'){recovery=true;guest=false;showScreen('member')}
     else if(!recovery && (changed||event==='INITIAL_SESSION')){if(next){guest=false;showScreen('home')}else if(!guest)showScreen('entry')}
     status(session
