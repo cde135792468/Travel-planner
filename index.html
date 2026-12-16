@@ -246,15 +246,13 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
   const syncStatus = t => el('syncStatus').textContent = t;
   let syncing = false, timer = null, last = '', base = null, generation = 0;
   const workspace = () => JSON.stringify({kind:'workspace-v2.2',trips,active});
-  const metaKey=id=>'travelSyncMeta:'+id;
+  const metaKey=id=>'travelSyncRevision:'+id;
   function persistMeta(id){try{localStorage.setItem(metaKey(id),JSON.stringify({base,last}))}catch{}}
   function readMeta(id){try{return JSON.parse(localStorage.getItem(metaKey(id)))||{}}catch{return {}}}
-  // Stable snapshot IDs are assigned before a write and retained for retries.
-  // Atomic compare-and-swap must be provided by the database before enabling writes.
-  const atomicSyncReady=false;
+  // Database compare-and-swap prevents stale writes.
   const key = id => 'travelSyncEnabled:'+id;
   async function latest(id) {
-    const {data,error} = await db.from('trips').select('id,data,created_at').eq('owner_id',id).eq('name','[V2.2 workspace]').order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1);
+    const {data,error} = await db.from('workspace_sync').select('revision,data,updated_at').eq('owner_id',id).limit(1);
     if(error) throw error;
     return data[0] || null;
   }
@@ -265,23 +263,23 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     if(syncing || !account || !el('autoSync').checked) return;
     const id=account, g=generation, snapshot=workspace();
     if(snapshot===last) return;
-    if(!atomicSyncReady){syncStatus('同步寫入暫停：等待資料庫原子版本控制驗收');return;}
     if(!navigator.onLine){syncStatus('離線：已保留本機資料');return;}
     syncing=true;
     try {
       const user=await currentUser();
-      if(user.id!==id || g!==generation)return;
+      if(user.id!==id || g!==generation || account!==id || scope!==id)return;
       const remote=await latest(id);
       if(g!==generation)return;
-      if((remote?.id||null)!==base){
+      if((remote?.revision||0)!==(base||0)){
         syncStatus('偵測到其他裝置的版本，請先載入最新工作區或保留本機並關閉同步。');
         return;
       }
-      const {data,error}=await db.from('trips').insert({owner_id:id,name:'[V2.2 workspace]',data:JSON.parse(snapshot)}).select('id,created_at').single();
+      const {data,error}=await db.rpc('workspace_compare_swap',{p_owner:id,p_expected:base||0,p_data:JSON.parse(snapshot)});
       if(error)throw error;
       if(g!==generation)return;
-      base=data.id;last=snapshot;persistMeta(id);
-      syncStatus('最後同步：'+new Date(data.created_at).toLocaleString('zh-TW'));
+      if(data==null){syncStatus('版本衝突：本機資料保留，請先載入雲端版本');return;}
+      base=data;last=snapshot;persistMeta(id);
+      syncStatus('最後同步：'+new Date().toLocaleString('zh-TW'));
     }catch(e){if(g===generation)syncStatus('同步失敗，本機資料保留：'+e.message)}
     finally{syncing=false;}
   }
@@ -293,21 +291,22 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
   };
   el('syncNow').onclick=()=>{if(!el('autoSync').checked)return syncStatus('請先啟用自動備份');syncNow()};
   el('syncRestore').onclick=run(async()=>{
-    const user=await currentUser(),g=generation;
+    const g=generation,user=await currentUser();
+    if(g!==generation||account!==user.id||scope!==user.id)return;
     if(syncing)throw Error('同步中，請稍後再試');
     const remote=await latest(user.id);
-    if(g!==generation)return;
+    if(g!==generation||account!==user.id||scope!==user.id)return;
     if(!remote || !validWorkspace(remote.data))throw Error('找不到有效的工作區備份');
     if(!confirm('載入雲端完整工作區？目前本機工作區會另存備份，不再自動合併以避免重複旅程。'))return;
     try{localStorage.setItem('travelBeforeRestore:'+user.id+':'+crypto.randomUUID(),workspace())}catch{throw Error('無法保留本機備份，已取消還原')}
     trips=JSON.parse(JSON.stringify(remote.data.trips));active=Math.max(0,Math.min(trips.length-1,Number(remote.data.active)||0));s=trips[active];selectedDay=1;init();render();
-    base=remote.id;last=workspace();persistMeta(user.id);syncStatus('已載入雲端工作區；原本資料另存於本機備份');
+    base=remote.revision;last=workspace();persistMeta(user.id);syncStatus('已載入雲端工作區；原本資料另存於本機備份');
   });
   let syncAccount=null;
   db.auth.onAuthStateChange((event,session)=>{
     const next=session?.user?.id||null;
     if(next===syncAccount)return;
-    syncAccount=next;generation++;const meta=next?readMeta(next):{};base=typeof meta.base==='string'?meta.base:null;last=typeof meta.last==='string'?meta.last:'';
+    syncAccount=next;generation++;const meta=next?readMeta(next):{};base=Number.isSafeInteger(meta.base)?meta.base:null;last=typeof meta.last==='string'?meta.last:'';
     el('autoSync').checked=false;
     // Explicit opt-in on every new login prevents accidental cross-account uploads.
     syncStatus(next?'請確認本機旅程後啟用同步':'請先登入');
