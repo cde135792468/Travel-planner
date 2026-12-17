@@ -47,7 +47,9 @@ with sync_playwright() as pw:
             assert js('''() => {
               const css=getComputedStyle(document.documentElement)
               function luminance(name) {
-                const hex=css.getPropertyValue('--'+name).trim().slice(1)
+                const raw=css.getPropertyValue('--'+name).trim().slice(1)
+                const hex=raw.length===3?[...raw].map(ch=>ch+ch).join(''):raw
+                if(!/^[a-f0-9]{6}$/i.test(hex))throw Error('Invalid theme token '+name)
                 return hex.match(/../g).reduce((total,ch,i)=>{
                   const v=parseInt(ch,16)/255
                   return total+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
