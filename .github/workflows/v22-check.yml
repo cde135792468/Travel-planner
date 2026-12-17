@@ -17,6 +17,7 @@ jobs:
       - run: node tests/static-check.cjs
       - run: |
           node --check map.js
+          node tests/places.cjs
           mkdir -p "$RUNNER_TEMP/leaflet"
           for f in leaflet.css leaflet.js; do
             curl -fsSL --retry 3 "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/$f" -o "$RUNNER_TEMP/leaflet/$f"

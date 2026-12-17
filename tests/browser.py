@@ -18,7 +18,7 @@ with sync_playwright() as pw:
             return r.fulfill(headers={'Access-Control-Allow-Origin':'*'},content_type='text/css' if file.suffix=='.css' else 'application/javascript',body=file.read_bytes())
         if 'tile.openstreetmap.org' in r.request.url:
             return r.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>')
-        if 'photon.komoot.io' in r.request.url:
+        if '/api/places?' in r.request.url:
             return r.fulfill(json={'features':[]},headers={'Access-Control-Allow-Origin':'*'})
         if r.request.url==url:
             return r.fulfill(content_type='text/html',body=Path('index.html').read_text())

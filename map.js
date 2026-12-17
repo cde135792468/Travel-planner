@@ -50,7 +50,7 @@ const itineraryMap = (() => {
     signal.addEventListener('abort',cancel,{once:true})
     const timer=setTimeout(cancel,7000)
     try{
-      const r=await fetch('https://photon.komoot.io/api/?limit=5&q='+encodeURIComponent(name),{signal:controller.signal})
+      const r=await fetch('/api/places?q='+encodeURIComponent(name),{signal:controller.signal})
       if(!r.ok)throw Error('Photon')
       const {features}=await r.json()
       const result=features.find(f=>f.properties?.name===name)||features[0]

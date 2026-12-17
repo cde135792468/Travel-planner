@@ -27,6 +27,7 @@ def build(ref, public_key, output):
     output.mkdir(exist_ok=False)
     (output/'index.html').write_text(html)
     shutil.copy('map.js',output/'map.js')
+    shutil.copytree('api',output/'api')
 
 
 if __name__=='__main__':
