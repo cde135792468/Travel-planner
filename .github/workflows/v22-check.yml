@@ -28,6 +28,7 @@ jobs:
       - run: |
           npm install --no-save --ignore-scripts @electric-sql/pglite@0.6.3
           node tests/permissions.cjs
+          node tests/staging.cjs
       - run: |
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps chromium webkit
@@ -39,3 +40,4 @@ jobs:
           echo "d009205e0636290a7e9a40f40b9f68f915a445da46c51e58ea3fce6cd5527c7c  $SDK_FILE" | sha256sum -c
           python tests/sdk.py
           ENGINE=webkit python tests/sdk.py
+          TEST_STAGING_BUILD=1 python tests/sdk.py

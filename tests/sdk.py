@@ -7,6 +7,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 
+from tempfile import TemporaryDirectory
+from build_staging import build
+
+# Exercise the standalone staging client with HTTP interception only.
+temporary=TemporaryDirectory()
+staging=Path(temporary.name)/'site'
+build('z'*20,'sb_publishable_'+'x'*24,staging)
+app=(staging/'index.html').read_text() if os.getenv('TEST_STAGING_BUILD') else Path('index.html').read_text()
 sdk = Path(os.environ['SDK_FILE']).read_text()
 uid = '00000000-0000-4000-8000-000000000001'
 user = dict(id=uid, email='a@example.test', aud='authenticated', role='authenticated')
@@ -24,7 +32,7 @@ def route(r):
     req=r.request
     path=urlparse(req.url).path
     if req.url.split('?')[0]==origin:
-        return r.fulfill(content_type='text/html',body=Path('index.html').read_text())
+        return r.fulfill(content_type='text/html',body=app)
     if req.url.startswith('https://cdn.jsdelivr.net/'):
         return r.fulfill(content_type='application/javascript',body=sdk)
     headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,OPTIONS',
