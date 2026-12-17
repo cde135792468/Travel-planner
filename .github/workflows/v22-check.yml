@@ -26,3 +26,9 @@ jobs:
           python -m playwright install --with-deps chromium webkit
           python tests/browser.py
           ENGINE=webkit python tests/browser.py
+      - run: |
+          export SDK_FILE="$RUNNER_TEMP/supabase.js"
+          curl --retry 3 -fsSL https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1 -o "$SDK_FILE"
+          echo "d009205e0636290a7e9a40f40b9f68f915a445da46c51e58ea3fce6cd5527c7c  $SDK_FILE" | sha256sum -c
+          python tests/sdk.py
+          ENGINE=webkit python tests/sdk.py

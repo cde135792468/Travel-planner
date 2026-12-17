@@ -105,6 +105,16 @@ with sync_playwright() as pw:
         assert '衝突' in p.inner_text('#syncStatus') and js('writes')==2
         click('#keepLocal')
         assert js('s.name')=='race'
+        js('''() => {
+          window.originalSet=Storage.prototype.setItem
+          Storage.prototype.setItem=function(k,v){
+            if(k.startsWith('travelBeforeRestore:'))throw new Error('quota')
+            return originalSet.call(this,k,v)
+          }
+        }''')
+        click('#syncRestore')
+        assert '取消' in p.inner_text('#syncStatus') and js('s.name')=='race'
+        js('() => { Storage.prototype.setItem=originalSet }')
         click('#syncRestore')
         assert js("trips[0].name==='遠端' && trips.length===3")
         click('#syncRestore')
