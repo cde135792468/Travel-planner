@@ -2,9 +2,37 @@
 input,select,textarea{font-size:16px;min-width:0;max-width:100%}
 button{min-height:44px}body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 @media(max-width:480px){.line>*{max-width:100%}.line{flex-wrap:wrap}header{flex-wrap:wrap}section{min-width:0}}
-</style><header><b>◉ 旅途 / TRAVEL PLANNER</b><button onclick="document.body.classList.toggle('dark');try{localStorage.travelDark=document.body.classList.contains('dark')?'1':'0'}catch{}">◐ 深色模式</button></header><main hidden><div id="screenNav" class="screenNav" hidden><button id="goHome">我的旅程</button><button id="goMember">會員中心</button></div><section id="homeScreen" hidden><h1>我的旅程</h1><p id="homeIdentity"></p><div id="tripGrid" class="tripGrid"></div><div class="line"><input id="homeName" placeholder="新旅程名稱"><button id="homeCreate">＋ 建立旅程</button></div></section><div id="editorScreen"><p id="runtime" role="status" style="padding:12px;border:1px solid #b8a67c;border-radius:9px">互動功能尚未啟動。如果此訊息一直存在，請使用 HTTPS 網址在 Safari 開啟，而非檔案預覽。</p><section><small>MY TRIPS · 我的旅程</small><div class="line"><select id="trips" onchange="switchTrip(this.value)"></select><button onclick="newTrip()">＋ 新旅程</button><button onclick="cloneTrip()">複製</button><button onclick="removeTrip()">刪除</button></div><small>本機工作區 · 尚未連接雲端</small><p id="storageStatus" role="status"></p><div id="newTripForm" hidden><label>旅程名稱 <input id="newName" placeholder="例如：京都"></label> <label>天數 <input id="newDays" type="number" min="1" max="30" value="3"></label> <button onclick="createTrip()">建立</button> <button onclick="$('newTripForm').hidden=true">取消</button></div></section><div class="hero"><small>MY JOURNEY · V2.2</small><h1 contenteditable id="trip">高雄</h1><span>自由行旅行手帳</span><p><label>出發日期 <input id="start" type="date" onchange="s.start=this.value;render()"></label> <span id="mode"></span></p>　<label>天數 <input id="days" type="number" min="1" max="30" style="width:75px"></label></div><div class="cards"><div class="card"><small>旅行天數</small><strong id="dc"></strong></div><div class="card"><small>景點數量</small><strong id="pc"></strong></div><div class="card"><small>剩餘預算</small><strong id="bc"></strong></div></div><nav id="nav"></nav><div id="view"></div></div></main><script>
+@media screen{
+  :root{color-scheme:light}
+  :root[data-theme=dark]{color-scheme:dark;background:#18231f}
+  body.dark a,body.dark a:visited{color:#a7eacf;text-decoration:underline;text-underline-offset:3px}
+  body.dark .hero{background:#26352e;color:#e5ece5}
+}
+</style><header><b>◉ 旅途 / TRAVEL PLANNER</b><button onclick="toggleTheme()">◐ 深色模式</button></header><main hidden><div id="screenNav" class="screenNav" hidden><button id="goHome">我的旅程</button><button id="goMember">會員中心</button></div><section id="homeScreen" hidden><h1>我的旅程</h1><p id="homeIdentity"></p><div id="tripGrid" class="tripGrid"></div><div class="line"><input id="homeName" placeholder="新旅程名稱"><button id="homeCreate">＋ 建立旅程</button></div></section><div id="editorScreen"><p id="runtime" role="status" style="padding:12px;border:1px solid #b8a67c;border-radius:9px">互動功能尚未啟動。如果此訊息一直存在，請使用 HTTPS 網址在 Safari 開啟，而非檔案預覽。</p><section><small>MY TRIPS · 我的旅程</small><div class="line"><select id="trips" onchange="switchTrip(this.value)"></select><button onclick="newTrip()">＋ 新旅程</button><button onclick="cloneTrip()">複製</button><button onclick="removeTrip()">刪除</button></div><small>本機工作區 · 尚未連接雲端</small><p id="storageStatus" role="status"></p><div id="newTripForm" hidden><label>旅程名稱 <input id="newName" placeholder="例如：京都"></label> <label>天數 <input id="newDays" type="number" min="1" max="30" value="3"></label> <button onclick="createTrip()">建立</button> <button onclick="$('newTripForm').hidden=true">取消</button></div></section><div class="hero"><small>MY JOURNEY · V2.2</small><h1 contenteditable id="trip">高雄</h1><span>自由行旅行手帳</span><p><label>出發日期 <input id="start" type="date" onchange="s.start=this.value;render()"></label> <span id="mode"></span></p>　<label>天數 <input id="days" type="number" min="1" max="30" style="width:75px"></label></div><div class="cards"><div class="card"><small>旅行天數</small><strong id="dc"></strong></div><div class="card"><small>景點數量</small><strong id="pc"></strong></div><div class="card"><small>剩餘預算</small><strong id="bc"></strong></div></div><nav id="nav"></nav><div id="view"></div></div></main><script>
 window.addEventListener("error",function(e){document.getElementById("runtime").textContent="程式錯誤："+e.message});
-const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','西子灣'],['09:00','蓮池潭'],['13:00','高雄市立美術館'],['18:00','瑞豐夜市'],['09:00','衛武營國家藝術文化中心'],['14:00','旗津'],['18:00','愛河']];const fresh=()=>({name:'高雄',days:3,budget:10000,items:seed.map((x,i)=>({day:Math.floor(i/3)+1,time:x[0],name:x[1]})),expenses:[],bookings:[],packing:[{name:'身分證',done:false},{name:'行動電源',done:false}],favorites:[]});let s;try{s=JSON.parse(localStorage.travelPlanner)||fresh()}catch{s=fresh()}let trips;try{trips=JSON.parse(localStorage.travelTripsV2)}catch{};if(!Array.isArray(trips)||!trips.length||!trips.every(x=>x&&['items','expenses','bookings','packing','favorites'].every(k=>Array.isArray(x[k])&&x[k].every(Boolean))))trips=[s&&Array.isArray(s.items)&&Array.isArray(s.expenses)?s:fresh()];let active=0;try{active=Math.min(trips.length-1,Math.max(0,Number(localStorage.travelActive)||0))}catch{};if(!Number.isInteger(active))active=0;s=trips[active];let tab='每日行程';let selectedDay=1;function chooseDay(d){selectedDay=d;render()}function dayLabel(d){if(!s.start)return 'DAY '+d;const x=new Date(s.start+'T00:00:00');if(!Number.isFinite(x.getTime()))return 'DAY '+d;x.setDate(x.getDate()+d-1);return 'DAY '+d+' · '+(x.getMonth()+1)+'/'+x.getDate()}const tabs=['每日行程','景點地圖','預算記帳','航班住宿','行李清單','景點收藏','天氣匯率','分享匯出','小嵐助手','旅伴分帳','旅行日記'];const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),map=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x),money=x=>'NT$'+Number(x).toLocaleString();function save(){trips[active]=s;try{$('storageStatus').textContent="已儲存至此瀏覽器"}catch{$('storageStatus').textContent="無法本機儲存，請使用分享匯出備份。"};refreshTrips();$('dc').textContent=s.days;$('pc').textContent=s.items.length;$('bc').textContent=money(s.budget-s.expenses.reduce((a,b)=>a+Number(b.amount),0))}function change(t){tab=t;render()}function del(k,i){s[k].splice(i,1);render()}function move(i,d){let ids=s.items.map((x,j)=>x.day===s.items[i].day?j:-1).filter(j=>j>=0),j=ids[ids.indexOf(i)+d];if(j!==undefined){[s.items[i],s.items[j]]=[s.items[j],s.items[i]];render()}}let drag;function drop(i){if(drag===undefined)return;let x=s.items.splice(drag,1)[0];x.day=s.items[Math.min(i,s.items.length-1)]?.day||x.day;s.items.splice(i,0,x);render()}function add(k,o){if(typeof o.name==='string'){o.name=o.name.trim();if(!o.name)return}if(k==='expenses'&&(!Number.isFinite(o.amount)||o.amount<0))return;s[k].push(o);render()}function render(){save();$('nav').innerHTML=tabs.map(t=>`<button class="${t===tab?'active':''}" onclick="change('${t}')">${t}</button>`).join('');let h='';if(tab===tabs[0]){h='<section><button class="primary" onclick="suggest()">✦ 自動行程建議</button> <small>內建高雄範本，非生成式 AI</small></section>';selectedDay=Math.min(selectedDay,s.days);h+=`<section class="dayPicker"><div class="dayTabs"><button class="${selectedDay===0?'active':''}" onclick="chooseDay(0)">全部</button>${Array.from({length:s.days},(_,i)=>`<button class="${selectedDay===i+1?'active':''}" onclick="chooseDay(${i+1})">${dayLabel(i+1)}</button>`).join('')}</div>${selectedDay?`<div class="dayArrows"><button ${selectedDay===1?'disabled':''} onclick="chooseDay(${selectedDay-1})">← 上一天</button><strong>${dayLabel(selectedDay)}</strong><button ${selectedDay===s.days?'disabled':''} onclick="chooseDay(${selectedDay+1})">下一天 →</button></div>`:''}</section>`;for(let d=1;d<=s.days;d++){if(selectedDay&&d!==selectedDay)continue;h+=`<section><h3>DAY ${String(d).padStart(2,'0')}</h3>`+s.items.map((x,i)=>x.day!==d?'':`<div class="line" draggable="true" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="drop(${i})"><span>⠿</span><input type="time" value="${esc(x.time)}" onchange="s.items[${i}].time=this.value;save()"><input value="${esc(x.name)}" onchange="s.items[${i}].name=this.value;save()"><a target="_blank" href="${map(x.name)}">地圖</a><button onclick="add('favorites',{name:s.items[${i}].name})">♡</button><button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="del('items',${i})">×</button></div>`).join('')+`<form onsubmit="event.preventDefault();add('items',{day:${d},time:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value})"><input name="t" type="time" value="09:00"><input name="n" placeholder="新增景點" required><button>＋ 新增</button></form><p><a target="_blank" href="https://www.google.com/maps/dir/${s.items.filter(x=>x.day===d).map(x=>encodeURIComponent(x.name)).join('/')}">查看當日交通路線 ↗</a></p></section>`}}else if(tab===tabs[1]){h=`<section><h3>景點地圖</h3><iframe src="https://maps.google.com/maps?q=${encodeURIComponent(s.name)}&output=embed"></iframe>${s.items.map(x=>`<p><a target="_blank" href="${map(x.name)}">DAY ${esc(x.day)} · ${esc(x.name)} ↗</a></p>`).join('')}</section>`}else if(tab===tabs[2]){h=`<section><h3>預算與支出</h3><label>總預算 <input type="number" value="${esc(s.budget)}" onchange="s.budget=Number(this.value);save()"></label><p>已支出 ${money(s.expenses.reduce((a,b)=>a+Number(b.amount),0))}</p><form onsubmit="event.preventDefault();add('expenses',{name:this.elements.namedItem('n').value,amount:Number(this.elements.namedItem('a').value)})"><input name="n" placeholder="支出項目" required><input name="a" type="number" min="0" placeholder="台幣金額" required><button>記帳</button></form>${s.expenses.map((x,i)=>`<div class="line">${esc(x.name)}　${money(x.amount)} <button onclick="del('expenses',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[3]){h=`<section><h3>航班與住宿紀錄</h3><form onsubmit="event.preventDefault();add('bookings',{type:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value,date:this.elements.namedItem('d').value})"><select name="t"><option>航班</option><option>住宿</option><option>交通</option></select><input name="n" placeholder="班號／飯店／訂位資訊" required><input name="d" type="datetime-local"><button>新增</button></form>${s.bookings.map((x,i)=>`<div class="line">${esc(x.type)} · ${esc(x.name)} · ${esc(x.date)} <button onclick="del('bookings',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[4]||tab===tabs[5]){let k=tab===tabs[4]?'packing':'favorites';h=`<section><h3>${tab}</h3><form onsubmit="event.preventDefault();add('${k}',{name:this.elements.namedItem('n').value,done:false})"><input name="n" required placeholder="新增項目"><button>新增</button></form>${s[k].map((x,i)=>`<div class="line">${k==='packing'?`<input style="flex:0;min-width:20px" type="checkbox" ${x.done?'checked':''} onchange="s.packing[${i}].done=this.checked;save()">`:''}${esc(x.name)} <button onclick="del('${k}',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[6]){h=`<section><h3>即時天氣</h3><button onclick="weather()">更新天氣</button><input id="weatherCity" value="${esc(s.name)}" placeholder="城市名稱"><p id="weatherResult">尚未查詢</p></section><section><h3>匯率換算</h3><input id="amount" type="number" value="1000"><select id="currency"><option>JPY</option><option>USD</option><option>EUR</option><option>KRW</option></select><button onclick="fx()">換算台幣</button><p id="fxResult">使用網路匯率資料</p></section>`}else if(tab==='小嵐助手'){h=`<section><h3>✦ 小嵐 · 行程檢查</h3><p>本機規則助手，尚未串接生成式 AI。</p><button onclick="audit()">檢查行程</button> <button onclick="sortTimes()">依時間排序</button><div id="auditResult"></div></section>`}else if(tab==='旅伴分帳'){h=`<section><h3>平均分帳試算</h3><p>以所有已記帳支出平均分攤，不含個別代墊結算。</p><label>旅伴人數 <input id="people" type="number" min="1" value="${esc(s.people||2)}" onchange="s.people=Math.max(1,Number(this.value)||1);render()"></label><p>每人應分攤：${money(Math.round(s.expenses.reduce((a,b)=>a+Number(b.amount),0)/(s.people||2)))}</p></section>`}else if(tab==='旅行日記'){h=`<section><h3>旅途回憶</h3><textarea style="width:100%;min-height:220px;font:inherit;background:var(--card);color:inherit" onchange="s.journal=this.value;save()" placeholder="記錄旅途中的故事…">${esc(s.journal||'')}</textarea></section>`}else{h=`<section><h3>分享與備份</h3><p>匯出 JSON 讓旅伴匯入後編輯；此版本不支援多人即時同步。</p><button onclick="download()">匯出行程檔</button> <input type="file" accept=".json" onchange="load(this.files[0])"><p><button onclick="printAll()">列印／儲存 PDF</button></p><button onclick="share()">複製文字行程</button><p id="status"></p></section>`}$('view').innerHTML=h}function suggest(){if(confirm('將高雄三日建議景點加入現有行程？')){for(let x of fresh().items)if(x.day<=s.days&&!s.items.some(y=>y.name===x.name))s.items.push(x);render()}}async function weather(){let out=$('weatherResult');out.textContent='查詢中…';try{let city=$('weatherCity').value.trim();let g=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(city));let loc=(await g.json()).results?.[0];if(!loc)throw Error('找不到城市');let r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc.latitude+'&longitude='+loc.longitude+'&current=temperature_2m,relative_humidity_2m,precipitation&timezone=auto');if(!r.ok)throw Error('服務無法連線');let x=(await r.json()).current;out.textContent=`${loc.name}｜${x.time}｜${x.temperature_2m}°C｜濕度 ${x.relative_humidity_2m}%｜降水 ${x.precipitation} mm`}catch(e){out.textContent='查詢失敗：'+e.message+'。請確認城市名稱及網路。'}}async function fx(){$('fxResult').textContent='查詢中…';try{let c=$('currency').value,r=await fetch('https://open.er-api.com/v6/latest/'+c),x=await r.json();if(!x.rates?.TWD)throw 0;$('fxResult').textContent=money((Number($('amount').value)*x.rates.TWD).toFixed(2))+'｜資料時間 '+x.time_last_update_utc}catch{$('fxResult').textContent='匯率服務暫時無法使用'}}function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='travel.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}function load(f){return window.importTrip(f)}function printAll(){selectedDay=0;change(tabs[0]);requestAnimationFrame(()=>window.print())}async function share(){let t=s.name+' '+s.days+'天\n'+s.items.map(x=>`DAY ${x.day} ${x.time} ${x.name}`).join('\n');try{await navigator.clipboard.writeText(t);$('status').textContent='已複製'}catch{$('status').textContent=t}}function refreshTrips(){$('trips').innerHTML=trips.map((x,i)=>`<option value="${i}" ${i===active?'selected':''}>${esc(x.name)}</option>`).join('');let today=new Date();today.setHours(0,0,0,0);let start=s.start?new Date(s.start+'T00:00:00'):null;let end=start?new Date(start):null;if(end)end.setDate(end.getDate()+s.days);$('mode').textContent=!start?'行前模式':today<start?'行前模式':today<end?'旅行模式':'回憶模式'}function switchTrip(i){selectedDay=1;active=Number(i);s=trips[active];init();render()}function newTrip(){$('newTripForm').hidden=false;$('newName').focus()}function createTrip(){let name=$('newName').value.trim();if(trips.some(t=>t.name===name)&&!confirm('已有同名旅程，仍要建立？'))return;if(!name){$('newName').focus();return}let x=fresh();x.name=name;x.days=Math.max(1,Math.min(30,Math.floor(Number($('newDays').value)||3)));x.items=[];trips.push(x);$('newTripForm').hidden=true;$('newName').value='';switchTrip(trips.length-1)}function cloneTrip(){let x=JSON.parse(JSON.stringify(s));x.name+='（副本）';trips.push(x);switchTrip(trips.length-1)}function removeTrip(){if(trips.length<2)return alert('至少保留一趟旅程');if(confirm('確定刪除目前旅程？')){trips.splice(active,1);switchTrip(Math.max(0,active-1))}}function audit(){let notes=[];for(let d=1;d<=s.days;d++){let a=s.items.filter(x=>x.day===d);if(!a.length)notes.push('DAY '+d+' 尚未安排行程');if(a.length>6)notes.push('DAY '+d+' 景點較多，建議預留休息時間');if(new Set(a.map(x=>x.time)).size<a.length)notes.push('DAY '+d+' 有重複時間');}if(s.expenses.reduce((a,b)=>a+Number(b.amount),0)>s.budget)notes.push('已超出預算');$('auditResult').innerHTML=(notes.length?notes:['未發現基本排程衝突；營業時間與交通仍需確認。']).map(x=>'<p>'+esc(x)+'</p>').join('')}function sortTimes(){s.items.sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));render()}function init(){$('start').value=s.start||'';$('trip').textContent=s.name;$('days').value=s.days}$('trip').oninput=()=>{s.name=$('trip').textContent;save()};$('days').onchange=()=>{let n=Math.max(1,Math.min(30,Math.floor(Number($('days').value)||1)));if(s.items.some(x=>x.day>n)&&!confirm('縮短天數將刪除超出天數的景點，確定？')){$('days').value=s.days;return}s.days=n;s.items=s.items.filter(x=>x.day<=n);render()};try{if(localStorage.travelDark==='1')document.body.classList.add('dark')}catch{};init();render();$("runtime").textContent="互動功能已啟動。";</script>
+const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','西子灣'],['09:00','蓮池潭'],['13:00','高雄市立美術館'],['18:00','瑞豐夜市'],['09:00','衛武營國家藝術文化中心'],['14:00','旗津'],['18:00','愛河']];const fresh=()=>({name:'高雄',days:3,budget:10000,items:seed.map((x,i)=>({day:Math.floor(i/3)+1,time:x[0],name:x[1]})),expenses:[],bookings:[],packing:[{name:'身分證',done:false},{name:'行動電源',done:false}],favorites:[]});let s;try{s=JSON.parse(localStorage.travelPlanner)||fresh()}catch{s=fresh()}let trips;try{trips=JSON.parse(localStorage.travelTripsV2)}catch{};if(!Array.isArray(trips)||!trips.length||!trips.every(x=>x&&['items','expenses','bookings','packing','favorites'].every(k=>Array.isArray(x[k])&&x[k].every(Boolean))))trips=[s&&Array.isArray(s.items)&&Array.isArray(s.expenses)?s:fresh()];let active=0;try{active=Math.min(trips.length-1,Math.max(0,Number(localStorage.travelActive)||0))}catch{};if(!Number.isInteger(active))active=0;s=trips[active];let tab='每日行程';let selectedDay=1;function chooseDay(d){selectedDay=d;render()}function dayLabel(d){if(!s.start)return 'DAY '+d;const x=new Date(s.start+'T00:00:00');if(!Number.isFinite(x.getTime()))return 'DAY '+d;x.setDate(x.getDate()+d-1);return 'DAY '+d+' · '+(x.getMonth()+1)+'/'+x.getDate()}const tabs=['每日行程','景點地圖','預算記帳','航班住宿','行李清單','景點收藏','天氣匯率','分享匯出','小嵐助手','旅伴分帳','旅行日記'];const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),map=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x),money=x=>'NT$'+Number(x).toLocaleString();function save(){trips[active]=s;try{$('storageStatus').textContent="已儲存至此瀏覽器"}catch{$('storageStatus').textContent="無法本機儲存，請使用分享匯出備份。"};refreshTrips();$('dc').textContent=s.days;$('pc').textContent=s.items.length;$('bc').textContent=money(s.budget-s.expenses.reduce((a,b)=>a+Number(b.amount),0))}function change(t){tab=t;render()}function del(k,i){s[k].splice(i,1);render()}function move(i,d){let ids=s.items.map((x,j)=>x.day===s.items[i].day?j:-1).filter(j=>j>=0),j=ids[ids.indexOf(i)+d];if(j!==undefined){[s.items[i],s.items[j]]=[s.items[j],s.items[i]];render()}}let drag;function drop(i){if(drag===undefined)return;let x=s.items.splice(drag,1)[0];x.day=s.items[Math.min(i,s.items.length-1)]?.day||x.day;s.items.splice(i,0,x);render()}function add(k,o){if(typeof o.name==='string'){o.name=o.name.trim();if(!o.name)return}if(k==='expenses'&&(!Number.isFinite(o.amount)||o.amount<0))return;s[k].push(o);render()}function render(){save();$('nav').innerHTML=tabs.map(t=>`<button class="${t===tab?'active':''}" onclick="change('${t}')">${t}</button>`).join('');let h='';if(tab===tabs[0]){h='<section><button class="primary" onclick="suggest()">✦ 自動行程建議</button> <small>內建高雄範本，非生成式 AI</small></section>';selectedDay=Math.min(selectedDay,s.days);h+=`<section class="dayPicker"><div class="dayTabs"><button class="${selectedDay===0?'active':''}" onclick="chooseDay(0)">全部</button>${Array.from({length:s.days},(_,i)=>`<button class="${selectedDay===i+1?'active':''}" onclick="chooseDay(${i+1})">${dayLabel(i+1)}</button>`).join('')}</div>${selectedDay?`<div class="dayArrows"><button ${selectedDay===1?'disabled':''} onclick="chooseDay(${selectedDay-1})">← 上一天</button><strong>${dayLabel(selectedDay)}</strong><button ${selectedDay===s.days?'disabled':''} onclick="chooseDay(${selectedDay+1})">下一天 →</button></div>`:''}</section>`;for(let d=1;d<=s.days;d++){if(selectedDay&&d!==selectedDay)continue;h+=`<section><h3>DAY ${String(d).padStart(2,'0')}</h3>`+s.items.map((x,i)=>x.day!==d?'':`<div class="line" draggable="true" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="drop(${i})"><span>⠿</span><input type="time" value="${esc(x.time)}" onchange="s.items[${i}].time=this.value;save()"><input value="${esc(x.name)}" onchange="s.items[${i}].name=this.value;save()"><a target="_blank" href="${map(x.name)}">地圖</a><button onclick="add('favorites',{name:s.items[${i}].name})">♡</button><button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="del('items',${i})">×</button></div>`).join('')+`<form onsubmit="event.preventDefault();add('items',{day:${d},time:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value})"><input name="t" type="time" value="09:00"><input name="n" placeholder="新增景點" required><button>＋ 新增</button></form><p><a target="_blank" href="https://www.google.com/maps/dir/${s.items.filter(x=>x.day===d).map(x=>encodeURIComponent(x.name)).join('/')}">查看當日交通路線 ↗</a></p></section>`}}else if(tab===tabs[1]){h=`<section><h3>景點地圖</h3><iframe title="行程景點地圖" src="https://maps.google.com/maps?q=${encodeURIComponent(mapFocus())}&z=13&output=embed"></iframe>${s.items.map(x=>`<p><a target="_blank" href="${map(x.name)}">DAY ${esc(x.day)} · ${esc(x.name)} ↗</a></p>`).join('')}</section>`}else if(tab===tabs[2]){h=`<section><h3>預算與支出</h3><label>總預算 <input type="number" value="${esc(s.budget)}" onchange="s.budget=Number(this.value);save()"></label><p>已支出 ${money(s.expenses.reduce((a,b)=>a+Number(b.amount),0))}</p><form onsubmit="event.preventDefault();add('expenses',{name:this.elements.namedItem('n').value,amount:Number(this.elements.namedItem('a').value)})"><input name="n" placeholder="支出項目" required><input name="a" type="number" min="0" placeholder="台幣金額" required><button>記帳</button></form>${s.expenses.map((x,i)=>`<div class="line">${esc(x.name)}　${money(x.amount)} <button onclick="del('expenses',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[3]){h=`<section><h3>航班與住宿紀錄</h3><form onsubmit="event.preventDefault();add('bookings',{type:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value,date:this.elements.namedItem('d').value})"><select name="t"><option>航班</option><option>住宿</option><option>交通</option></select><input name="n" placeholder="班號／飯店／訂位資訊" required><input name="d" type="datetime-local"><button>新增</button></form>${s.bookings.map((x,i)=>`<div class="line">${esc(x.type)} · ${esc(x.name)} · ${esc(x.date)} <button onclick="del('bookings',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[4]||tab===tabs[5]){let k=tab===tabs[4]?'packing':'favorites';h=`<section><h3>${tab}</h3><form onsubmit="event.preventDefault();add('${k}',{name:this.elements.namedItem('n').value,done:false})"><input name="n" required placeholder="新增項目"><button>新增</button></form>${s[k].map((x,i)=>`<div class="line">${k==='packing'?`<input style="flex:0;min-width:20px" type="checkbox" ${x.done?'checked':''} onchange="s.packing[${i}].done=this.checked;save()">`:''}${esc(x.name)} <button onclick="del('${k}',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[6]){h=`<section><h3>即時天氣</h3><button onclick="weather()">更新天氣</button><input id="weatherCity" value="${esc(s.name)}" placeholder="城市名稱"><p id="weatherResult">尚未查詢</p></section><section><h3>匯率換算</h3><input id="amount" type="number" value="1000"><select id="currency"><option>JPY</option><option>USD</option><option>EUR</option><option>KRW</option></select><button onclick="fx()">換算台幣</button><p id="fxResult">使用網路匯率資料</p></section>`}else if(tab==='小嵐助手'){h=`<section><h3>✦ 小嵐 · 行程檢查</h3><p>本機規則助手，尚未串接生成式 AI。</p><button onclick="audit()">檢查行程</button> <button onclick="sortTimes()">依時間排序</button><div id="auditResult"></div></section>`}else if(tab==='旅伴分帳'){h=`<section><h3>平均分帳試算</h3><p>以所有已記帳支出平均分攤，不含個別代墊結算。</p><label>旅伴人數 <input id="people" type="number" min="1" value="${esc(s.people||2)}" onchange="s.people=Math.max(1,Number(this.value)||1);render()"></label><p>每人應分攤：${money(Math.round(s.expenses.reduce((a,b)=>a+Number(b.amount),0)/(s.people||2)))}</p></section>`}else if(tab==='旅行日記'){h=`<section><h3>旅途回憶</h3><textarea style="width:100%;min-height:220px;font:inherit;background:var(--card);color:inherit" onchange="s.journal=this.value;save()" placeholder="記錄旅途中的故事…">${esc(s.journal||'')}</textarea></section>`}else{h=`<section><h3>分享與備份</h3><p>匯出 JSON 讓旅伴匯入後編輯；此版本不支援多人即時同步。</p><button onclick="download()">匯出行程檔</button> <input type="file" accept=".json" onchange="load(this.files[0])"><p><button onclick="printAll()">列印／儲存 PDF</button></p><button onclick="share()">複製文字行程</button><p id="status"></p></section>`}$('view').innerHTML=h}function suggest(){if(confirm('將高雄三日建議景點加入現有行程？')){for(let x of fresh().items)if(x.day<=s.days&&!s.items.some(y=>y.name===x.name))s.items.push(x);render()}}async function weather(){let out=$('weatherResult');out.textContent='查詢中…';try{let city=$('weatherCity').value.trim();let g=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(city));let loc=(await g.json()).results?.[0];if(!loc)throw Error('找不到城市');let r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc.latitude+'&longitude='+loc.longitude+'&current=temperature_2m,relative_humidity_2m,precipitation&timezone=auto');if(!r.ok)throw Error('服務無法連線');let x=(await r.json()).current;out.textContent=`${loc.name}｜${x.time}｜${x.temperature_2m}°C｜濕度 ${x.relative_humidity_2m}%｜降水 ${x.precipitation} mm`}catch(e){out.textContent='查詢失敗：'+e.message+'。請確認城市名稱及網路。'}}async function fx(){$('fxResult').textContent='查詢中…';try{let c=$('currency').value,r=await fetch('https://open.er-api.com/v6/latest/'+c),x=await r.json();if(!x.rates?.TWD)throw 0;$('fxResult').textContent=money((Number($('amount').value)*x.rates.TWD).toFixed(2))+'｜資料時間 '+x.time_last_update_utc}catch{$('fxResult').textContent='匯率服務暫時無法使用'}}function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='travel.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}function load(f){return window.importTrip(f)}function printAll(){selectedDay=0;change(tabs[0]);requestAnimationFrame(()=>window.print())}async function share(){let t=s.name+' '+s.days+'天\n'+s.items.map(x=>`DAY ${x.day} ${x.time} ${x.name}`).join('\n');try{await navigator.clipboard.writeText(t);$('status').textContent='已複製'}catch{$('status').textContent=t}}function refreshTrips(){$('trips').innerHTML=trips.map((x,i)=>`<option value="${i}" ${i===active?'selected':''}>${esc(x.name)}</option>`).join('');let today=new Date();today.setHours(0,0,0,0);let start=s.start?new Date(s.start+'T00:00:00'):null;let end=start?new Date(start):null;if(end)end.setDate(end.getDate()+s.days);$('mode').textContent=!start?'行前模式':today<start?'行前模式':today<end?'旅行模式':'回憶模式'}function switchTrip(i){selectedDay=1;active=Number(i);s=trips[active];init();render()}function newTrip(){$('newTripForm').hidden=false;$('newName').focus()}function createTrip(){let name=$('newName').value.trim();if(trips.some(t=>t.name===name)&&!confirm('已有同名旅程，仍要建立？'))return;if(!name){$('newName').focus();return}let x=fresh();x.name=name;x.days=Math.max(1,Math.min(30,Math.floor(Number($('newDays').value)||3)));x.items=[];trips.push(x);$('newTripForm').hidden=true;$('newName').value='';switchTrip(trips.length-1)}function cloneTrip(){let x=JSON.parse(JSON.stringify(s));x.name+='（副本）';trips.push(x);switchTrip(trips.length-1)}function removeTrip(){if(trips.length<2)return alert('至少保留一趟旅程');if(confirm('確定刪除目前旅程？')){trips.splice(active,1);switchTrip(Math.max(0,active-1))}}function audit(){let notes=[];for(let d=1;d<=s.days;d++){let a=s.items.filter(x=>x.day===d);if(!a.length)notes.push('DAY '+d+' 尚未安排行程');if(a.length>6)notes.push('DAY '+d+' 景點較多，建議預留休息時間');if(new Set(a.map(x=>x.time)).size<a.length)notes.push('DAY '+d+' 有重複時間');}if(s.expenses.reduce((a,b)=>a+Number(b.amount),0)>s.budget)notes.push('已超出預算');$('auditResult').innerHTML=(notes.length?notes:['未發現基本排程衝突；營業時間與交通仍需確認。']).map(x=>'<p>'+esc(x)+'</p>').join('')}function sortTimes(){s.items.sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));render()}function init(){$('start').value=s.start||'';$('trip').textContent=s.name;$('days').value=s.days}$('trip').oninput=()=>{s.name=$('trip').textContent;save()};$('days').onchange=()=>{let n=Math.max(1,Math.min(30,Math.floor(Number($('days').value)||1)));if(s.items.some(x=>x.day>n)&&!confirm('縮短天數將刪除超出天數的景點，確定？')){$('days').value=s.days;return}s.days=n;s.items=s.items.filter(x=>x.day<=n);render()};
+const systemTheme=matchMedia('(prefers-color-scheme: dark)')
+let preference
+try{preference=localStorage.travelDark}catch{}
+function applyTheme(){
+  const dark=preference==='1'||(preference!=='0'&&systemTheme.matches)
+  document.body.classList.toggle('dark',dark)
+  document.documentElement.dataset.theme=dark?'dark':'light'
+}
+function toggleTheme(){
+  preference=document.body.classList.contains('dark')?'0':'1'
+  try{localStorage.travelDark=preference}catch{}
+  applyTheme()
+}
+applyTheme()
+if(systemTheme.addEventListener)systemTheme.addEventListener('change',applyTheme)
+else systemTheme.addListener(applyTheme)
+function mapFocus(){
+  const spots=s.items.filter(x=>typeof x.name==='string'&&x.name.trim())
+  const focus=spots.find(x=>x.day===selectedDay)||spots[0]
+  return focus?.name.trim()||s.name.trim()||'台灣'
+}
+;init();render();$("runtime").textContent="互動功能已啟動。";</script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script>
@@ -232,13 +260,44 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     location.hostname!=='travel-planner-psi-ashen.vercel.app'
   function previewClient(){
     let notify,user
-    const rows=new Map()
+    // 模擬雲端與本機工作區分開。跨分頁也必須在同一筆交易內比較版本及寫入。
+    function access(id,signal,write){
+      return new Promise((resolve,reject)=>{
+        const open=indexedDB.open('travel-preview-v22',1)
+        open.onupgradeneeded=()=>open.result.createObjectStore('workspaces')
+        open.onerror=()=>reject(open.error)
+        open.onsuccess=()=>{
+          const db=open.result
+          if(signal.aborted||user?.id!==id){
+            db.close()
+            return reject(Error('已取消或帳號已切換'))
+          }
+          const tx=db.transaction('workspaces',write?'readwrite':'readonly')
+          db.close()
+          const store=tx.objectStore('workspaces')
+          let result
+          const cancel=()=>{try{tx.abort()}catch{}}
+          signal.addEventListener('abort',cancel,{once:true})
+          tx.onabort=()=>reject(tx.error||Error('模擬雲端交易已取消'))
+          tx.oncomplete=()=>resolve({data:result})
+          const request=store.get(id)
+          request.onsuccess=()=>{
+            if(signal.aborted||user?.id!==id)return cancel()
+            const row=request.result
+            if(!write){result=row?[row]:[];return}
+            if((row?.revision??0)!==write.expected){result=null;return}
+            result=write.expected+1
+            store.put({revision:result,data:write.data},id)
+          }
+        }
+      })
+    }
     const change=id=>{
       user=id?{id,email:id+'@example.invalid'}:null
       notify(user?'SIGNED_IN':'SIGNED_OUT',user?{user}:null)
     }
     fields.hidden=true
-    fields.before('隔離測試版 · 僅使用假資料。模擬雲端重新整理後清空，本機資料仍保留。')
+    fields.before('隔離測試版 · 僅使用假資料。模擬雲端僅存於此瀏覽器，重新整理後保留，不跨裝置。')
     for(const id of ['demo-a','demo-b']){
       const button=document.createElement('button')
       button.textContent='測試會員 '+id.slice(-1).toUpperCase()
@@ -257,18 +316,11 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
           select(){return this},
           eq(key,id){this.id=id;return this},
           limit(){return this},
-          async abortSignal(){
-            const row=rows.get(this.id)
-            return {data:row?[structuredClone(row)]:[]}
-          }
+          abortSignal(signal){return access(this.id,signal)}
         }
       },
       rpc(name,{p_owner,p_expected,p_data}){
-        return {async abortSignal(){
-          if(user?.id!==p_owner||(rows.get(p_owner)?.revision||0)!==p_expected)return {data:null}
-          rows.set(p_owner,{revision:p_expected+1,data:structuredClone(p_data)})
-          return {data:p_expected+1}
-        }}
+        return {abortSignal:signal=>access(p_owner,signal,{expected:p_expected,data:p_data})}
       }
     }
   }
@@ -425,6 +477,7 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
   <label><input type="checkbox" id="autoSync"> 自動同步此帳號</label>
   <p role="status" id="syncStatus">請先登入</p><p id="lastSync"></p>
   <button id="syncNow">立即同步</button>
+  <button id="rebuild" hidden>以本機資料重建雲端備份</button>
   <button id="syncRestore">載入雲端</button>
   <button id="keepLocal">保留本機並停用同步</button>
   <button id="exportCurrent">匯出本機工作區</button>`
@@ -439,8 +492,10 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
   }
   const setting=()=> 'travelSyncEnabled:'+account
   const metaKey=()=> 'travelSyncRevision:'+account
+  const rebuild=el("rebuild")
   let base=0, flight, retry, failures=0, blocked=false
   function invalidate(){
+    rebuild.hidden=true
     epoch++
     flight?.abort()
     flight=null
@@ -467,6 +522,7 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     }catch{report('無法讀取同步設定，請先匯出本機資料')}
   }
   function acknowledge(revision){
+    rebuild.hidden=true
     base=revision
     const time=Date.now()
     displayTime(time)
@@ -476,13 +532,15 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     report('已同步')
   }
   function conflict(){
+    rebuild.hidden=true
     blocked=true
     report('版本衝突，已暫停。請先匯出，再選擇保留本機或載入雲端。')
   }
-  async function synchronize(restore){
+  async function synchronize(restore,recreate=false){
     if(!account||account!==scope||recovery)return report('請先完成登入或重設密碼')
     if(flight)return report('同步進行中')
-    if(!restore&&(!enabled.checked||blocked))return report(blocked?'版本衝突，請選擇保留本機或載入雲端':'請先啟用同步')
+    if(!restore&&!recreate&&!rebuild.hidden)return report('找不到先前的雲端備份，已暫停。請保留本機或確認重建。')
+    if(!restore&&!recreate&&(!enabled.checked||blocked))return report(blocked?'版本衝突，請選擇保留本機或載入雲端':'請先啟用同步')
     if(!navigator.onLine)return report('離線，請確認本機儲存狀態。啟用自動同步後將於連線時重試。')
     clearTimeout(retry)
     const id=account, token=epoch, snapshot=workspace(), expected=base
@@ -497,6 +555,18 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
       if(!live())return
       const row=data[0]
       if(row&&(!Number.isSafeInteger(row.revision)||row.revision<1||!validWorkspace(row.data)))throw Error('雲端資料格式異常')
+      let compare=expected
+      if(!row&&expected>0){
+        blocked=true
+        rebuild.hidden=false
+        if(!recreate)return report('找不到先前的雲端備份，已暫停。原同步時間僅供參考。請匯出、保留本機或確認重建。')
+        if(!stored()||!same(snapshot,workspace()))throw Error('本機資料已更新，請重試')
+        if(!confirm('將先另存本機備份，再以目前全部旅程重建雲端。若雲端已有資料將取消，確定繼續？'))return report('已取消重建，本機資料保留')
+        backup()
+        compare=0
+      }else if(recreate){
+        return conflict()
+      }
       if(restore){
         if(!row)throw Error('尚無雲端備份')
         if(!same(snapshot,workspace()))throw Error('讀取時本機有修改，請重試')
@@ -506,11 +576,11 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
       // Another tab may have saved since this request started.
       if(!stored())return conflict()
       if(row&&same(snapshot,row.data))return acknowledge(row.revision)
-      if((row?.revision??0)!==expected||!stored())return conflict()
-      const result=await db.rpc('workspace_compare_swap',{p_owner:id,p_expected:expected,p_data:snapshot}).abortSignal(controller.signal)
+      if((row?.revision??0)!==compare||!stored())return conflict()
+      const result=await db.rpc('workspace_compare_swap',{p_owner:id,p_expected:compare,p_data:snapshot}).abortSignal(controller.signal)
       if(!live())return
       if(result.error)throw result.error
-      if(result.data!==expected+1||!stored())return conflict()
+      if(result.data!==compare+1||!stored())return conflict()
       acknowledge(result.data)
     }catch(e){
       if(epoch===token&&!controller.signal.aborted)report('同步失敗：'+e.message+'。未取代本機資料')
@@ -538,6 +608,7 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
   }
   el('keepLocal').onclick=()=>{enabled.checked=false;enabled.onchange()}
   el('syncNow').onclick=syncNow
+  rebuild.onclick=()=>synchronize(false,true)
   el('syncRestore').onclick=()=>synchronize(true)
   window.addEventListener('online',()=>{if(enabled.checked&&!blocked)syncNow()})
   const reset=document.createElement('button');reset.textContent='忘記密碼';

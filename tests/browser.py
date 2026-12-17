@@ -16,6 +16,7 @@ with sync_playwright() as pw:
             return r.fulfill(content_type='text/html',body=Path('index.html').read_text())
         if 'cdn.jsdelivr.net' in r.request.url and mock:
             return r.fulfill(content_type='application/javascript',body=Path('tests/mock.js').read_text())
+        if 'supabase.co' in r.request.url:errors.append('unexpected production request')
         r.abort()
     p.route('**/*',route)
     click,fill,js=p.click,p.fill,p.evaluate
@@ -145,13 +146,101 @@ with sync_playwright() as pw:
         mock=False
         p.goto(url)
         assert not p.is_visible('#cloudPassword')
-        p.get_by_text('測試會員 A').click()
+        from urllib.parse import parse_qs,urlparse
+        def demo(member='A'):
+            p.get_by_text('測試會員 '+member).click()
+            click('#goMember')
+        def synced():
+            p.locator('#syncStatus').filter(has_text='已同步').wait_for()
+        def remote(member='a',remove=False):
+            return js("""([member,remove])=>new Promise((resolve,reject)=>{
+                const req=indexedDB.open('travel-preview-v22')
+                req.onerror=()=>reject(req.error)
+                req.onsuccess=()=>{
+                  const db=req.result
+                  const tx=db.transaction('workspaces','readwrite')
+                  const store=tx.objectStore('workspaces')
+                  const key='demo-'+member
+                  const read=store.get(key)
+                  if(remove)store.delete(key)
+                  tx.oncomplete=()=>{db.close();resolve(read.result)}
+                  tx.onabort=()=>reject(tx.error)
+                }
+            })""",[member,remove])
+        def focus():
+            return parse_qs(urlparse(p.get_attribute('iframe','src')).query)['q'][0]
+        p.emulate_media(color_scheme='dark')
+        p.wait_for_function("document.body.classList.contains('dark')")
+        assert js("getComputedStyle(document.documentElement).colorScheme")=='dark'
+        p.emulate_media(color_scheme='light')
+        p.wait_for_function("!document.body.classList.contains('dark')")
+        p.emulate_media(color_scheme='dark')
+        p.wait_for_function("document.body.classList.contains('dark')")
+        demo()
+        click('#goHome')
+        create('假期 A')
+        click('#nav button:nth-child(2)')
+        assert focus()=='假期 A'
+        js("""() => {
+            s.items=[{day:1,name:'東京塔',time:'11:00'},{day:2,name:'大阪城',time:'10:00'}]
+            render()
+        }""")
+        assert focus()=='東京塔'
+        assert js("getComputedStyle(document.querySelector('#view a')).color")=='rgb(167, 234, 207)'
+        click('#nav button:first-child')
+        click('.dayTabs button:nth-child(3)')
+        click('#nav button:nth-child(2)')
+        assert focus()=='大阪城'
+        click('header button')
         click('#goMember')
         click('#autoSync')
-        assert '已同步' in p.inner_text('#syncStatus')
+        synced()
+        a=remote()
+        assert a['revision']==1
+        p.reload()
+        demo()
+        synced()
+        assert not js("document.body.classList.contains('dark')")
+        assert remote()==a and js('s.name')=='假期 A'
         logout()
-        p.get_by_text('測試會員 B').click()
+        demo('B')
         assert js('trips.length')==1
+        click('#autoSync')
+        synced()
+        b=remote('b')
+        assert b!=a and remote()==a
+        logout()
+        demo()
+        synced()
+        p.context.set_offline(True)
+        click('#goHome')
+        create('未上傳')
+        click('#goMember')
+        click('#syncNow')
+        assert '離線' in p.inner_text('#syncStatus') and remote()==a
+        p.context.set_offline(False)
+        synced()
+        assert remote()['revision']==2 and remote('b')==b
+        remote(remove=True)
+        p.reload()
+        demo()
+        p.wait_for_selector('#rebuild')
+        assert remote() is None and js('s.name')=='未上傳'
+        assert js("JSON.parse(localStorage['travelSyncRevision:demo-a']).base")==2
+        click('#keepLocal')
+        assert remote() is None
+        click('#autoSync')
+        p.wait_for_selector('#rebuild')
+        click('#rebuild')
+        synced()
+        assert remote()['data']['trips'][-1]['name']=='未上傳' and remote('b')==b
+        click('#goHome')
+        assert p.locator('#copies details').count()==1
+        p.reload()
+        demo()
+        synced()
+        assert remote()['revision']==1
+        print('PASS preview persistence, login, A/B, reconnect, loss, rebuild, theme and map')
         assert not errors,errors
         print('PASS guest/auth/recovery, editor, backups, offline CAS, conflicts, switch and layout')
     finally:
