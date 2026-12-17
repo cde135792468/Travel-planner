@@ -24,6 +24,9 @@ token = '.'.join([encode(dict(alg='HS256')),encode(dict(sub=uid,exp=int(time.tim
 session = dict(user=user,access_token=token,token_type='bearer',expires_in=3600,refresh_token='fixture')
 rows=[]
 changes=[]
+held_logout=[]
+recoveries=[]
+delay_logout=False
 errors=[]
 origin='https://device.test/'
 
@@ -43,6 +46,9 @@ def route(r):
         payload=session
     elif path in ['/auth/v1/signup','/auth/v1/recover']:
         assert 'redirect_to=https%3A%2F%2Fdevice.test%2F' in req.url
+        if path.endswith('recover'):
+            assert req.method=='POST'
+            recoveries.append(req.post_data_json['email'])
         payload=user if path.endswith('signup') else {}
     elif path=='/auth/v1/user':
         if req.method=='PUT':
@@ -50,6 +56,9 @@ def route(r):
             changes.append('password')
         payload=user
     elif path=='/auth/v1/logout':
+        if delay_logout:
+            held_logout.append((r,headers))
+            return
         return r.fulfill(status=204,headers=headers)
     elif path=='/rest/v1/workspace_sync':
         assert 'owner_id=eq.'+uid in req.url
@@ -120,9 +129,23 @@ with sync_playwright() as pw:
             b.goto(origin+'?callback='+kind+'#access_token='+token+'&refresh_token=fixture&expires_in=3600&token_type=bearer&type='+kind)
         callback('signup')
         b.click('#goMember')
-        b.click('#cloudLogout')
+        # Deliberately hold the POST after the SDK has removed its local session.
+        delay_logout=True
+        with b.expect_request(lambda q: q.method=='POST' and urlparse(q.url).path=='/auth/v1/logout'):
+            b.click('#cloudLogout')
         b.fill('#cloudEmail',user['email'])
-        b.get_by_text('忘記密碼').click()
+        reset=b.get_by_role('button',name='忘記密碼')
+        assert reset.is_disabled() and b.is_disabled('#cloudLogin') and b.is_disabled('#cloudRegister')
+        assert b.inner_text('#entryStatus')=='正在完成登出…'
+        assert len(held_logout)==1 and not recoveries
+        pending,headers=held_logout.pop()
+        delay_logout=False
+        pending.fulfill(status=204,headers=headers)
+        b.locator('#entryStatus').filter(has_text='已登出').wait_for()
+        assert reset.is_enabled()
+        with b.expect_response(lambda r: r.request.method=='POST' and urlparse(r.url).path=='/auth/v1/recover') as sent:
+            reset.click()
+        assert sent.value.ok and recoveries==[user['email']]
         b.locator('#entryStatus').filter(has_text='重設密碼信').wait_for()
         callback('recovery')
         b.fill('#memberPanel input[type=password]','new-fixture-password')

@@ -264,20 +264,30 @@ else systemTheme.addListener(applyTheme)
     el('cloudStatus').textContent = msg; el('entryStatus').textContent=msg;
   };
 
+  // BEGIN SUPABASE CLIENT
   fields.before('真實雲端測試環境 · 請只使用專用測試帳號與虛構資料')
   if(!window.supabase){status('雲端元件載入失敗');return}
   const db=window.supabase.createClient('https://fueewsqdteevgxkdqrpd.supabase.co','sb_publishable_0Iop26yzmJDCtEAjzb7ylg_JmiYJRTB')
 
+  // END SUPABASE CLIENT
+  // SIGNED_OUT can arrive before signOut() finishes its network request.
+  // Keep the entry actions in sync with the guard that handles their clicks.
+  function setBusy(value) {
+    busy = value
+    entry.setAttribute('aria-busy', String(value))
+    for (const button of entry.querySelectorAll('button')) button.disabled = value
+    el('cloudLogout').disabled = value
+  }
   const run = fn => async () => {
     if (busy) return;
     const started=account
-    busy = true;
+    setBusy(true)
     try {
       await fn();
     } catch (e) {
       if(started===account)status('操作失敗：' + e.message);
     } finally {
-      busy = false;
+      setBusy(false)
     }
   };
 
@@ -330,7 +340,11 @@ else systemTheme.addListener(applyTheme)
   el('cloudLogout').onclick = run(async () => {
     if(pending.has(scope)&&!confirm('尚有未儲存修改，建議取消並先匯出。仍要登出？'))return
     const { error } = await db.auth.signOut({scope:'local'});
-    if (error) throw error;
+    if (error) {
+      if (!account) return status('本機已登出，伺服器未確認登出，請檢查網路。')
+      throw error
+    }
+    if (account) return
     el('cloudRecords').replaceChildren();
     status('已登出');
   });
@@ -581,6 +595,7 @@ else systemTheme.addListener(applyTheme)
       }
     }
     const authError=new URLSearchParams(location.hash.slice(1)).get('error_code')||new URLSearchParams(location.search).get('error_code')
+    if(event==='SIGNED_OUT' && busy)return status('正在完成登出…')
     status(next?'已登入：'+session.user.email:authError?'驗證連結失效，請重新申請':'尚未登入')
   })
   document.title = '旅途 Travel Planner V2.2 Beta';

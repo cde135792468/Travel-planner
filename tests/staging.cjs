@@ -17,13 +17,20 @@ async function check(){
   await db.exec(`set role authenticated; set test.uid='${a}'`)
   assert.equal((await db.query(rpc(a,0))).rows[0].revision,1)
   assert.equal((await db.query(rpc(a,0))).rows[0].revision,null)
+  // Only one writer can advance a given revision. A stale retry must
+  // leave the winning payload intact, even for the same owner.
+  const update=label=>db.query(`select workspace_compare_swap('${a}',1,jsonb_build_object('label',$1::text)) as revision`,[label])
+  assert.equal((await update('first')).rows[0].revision,2)
+  assert.equal((await update('stale')).rows[0].revision,null)
+  assert.deepEqual((await db.query('select data from workspace_sync')).rows[0].data,{label:'first'})
+  await denied('delete from workspace_sync')
   await db.exec(`insert into trips(owner_id,name,data) values ('${a}','test','{}')`)
   await denied('update workspace_sync set revision=5')
   await db.exec(`set test.uid='${b}'`)
   for(const table of ['trips','workspace_sync']){
     assert.equal((await db.query('select * from '+table)).rows.length,0)
   }
-  await denied(rpc(a,1))
+  await denied(rpc(a,2))
   await denied(`insert into trips(owner_id,name,data) values ('${a}','test','{}')`)
   await denied(`insert into workspace_sync values ('${b}',1,'{}')`)
   await db.exec('reset role;set role anon')
