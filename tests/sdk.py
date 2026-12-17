@@ -20,6 +20,7 @@ errors=[]
 origin='https://device.test/'
 
 def route(r):
+    if r.request.url.endswith('/map.js'):return r.fulfill(content_type='application/javascript',body=Path('map.js').read_text())
     req=r.request
     path=urlparse(req.url).path
     if req.url.split('?')[0]==origin:

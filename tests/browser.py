@@ -12,6 +12,14 @@ with sync_playwright() as pw:
     p.set_default_timeout(3500)
     url='https://mock.test/'
     def route(r):
+        if r.request.url.endswith('/map.js'):return r.fulfill(content_type='application/javascript',body=Path('map.js').read_text())
+        if '/leaflet@' in r.request.url:
+            file=Path(os.environ['LEAFLET_DIR'])/r.request.url.split('/')[-1]
+            return r.fulfill(headers={'Access-Control-Allow-Origin':'*'},content_type='text/css' if file.suffix=='.css' else 'application/javascript',body=file.read_bytes())
+        if 'tile.openstreetmap.org' in r.request.url:
+            return r.fulfill(content_type='image/svg+xml',body='<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"/>')
+        if 'photon.komoot.io' in r.request.url:
+            return r.fulfill(json={'features':[]},headers={'Access-Control-Allow-Origin':'*'})
         if r.request.url==url:
             return r.fulfill(content_type='text/html',body=Path('index.html').read_text())
         if 'cdn.jsdelivr.net' in r.request.url and mock:
@@ -167,8 +175,6 @@ with sync_playwright() as pw:
                   tx.onabort=()=>reject(tx.error)
                 }
             })""",[member,remove])
-        def focus():
-            return parse_qs(urlparse(p.get_attribute('iframe','src')).query)['q'][0]
         p.emulate_media(color_scheme='dark')
         p.wait_for_function("document.body.classList.contains('dark')")
         assert js("getComputedStyle(document.documentElement).colorScheme")=='dark'
@@ -180,17 +186,48 @@ with sync_playwright() as pw:
         click('#goHome')
         create('假期 A')
         click('#nav button:nth-child(2)')
-        assert focus()=='假期 A'
+        assert '尚無景點' in p.inner_text('#routeMap')
         js("""() => {
-            s.items=[{day:1,name:'東京塔',time:'11:00'},{day:2,name:'大阪城',time:'10:00'}]
+            s.items=[{day:2,name:'大阪城',time:'10:00'},{day:1,name:'清水寺',time:'11:00'},
+                     {day:1,name:'京都車站',time:'12:00'}]
             render()
         }""")
-        assert focus()=='東京塔'
-        assert js("getComputedStyle(document.querySelector('#view a')).color")=='rgb(167, 234, 207)'
-        click('#nav button:first-child')
-        click('.dayTabs button:nth-child(3)')
-        click('#nav button:nth-child(2)')
-        assert focus()=='大阪城'
+        p.wait_for_function("document.querySelectorAll('.tripPin').length===3")
+        pins=p.locator('.tripPin')
+        assert pins.all_text_contents()==['1','2','3']
+        assert '清水寺' in pins.first.get_attribute('title')
+        assert js("""() => {
+            const bounds=document.querySelector('.atlas').getBoundingClientRect()
+            const nodes=[...document.querySelectorAll('.tripPin span')]
+            const colors=nodes.map(n=>getComputedStyle(n).backgroundColor)
+            return colors[0]===colors[1] && colors[0]!==colors[2] && nodes.every(n=>{
+                const b=n.getBoundingClientRect()
+                return b.top>=bounds.top && b.bottom<=bounds.bottom && b.left>=bounds.left && b.right<=bounds.right
+            })
+        }""")
+        assert js("getComputedStyle(document.querySelector('.stopRow a')).color")=='rgb(167, 234, 207)'
+        pins.last.click()
+        assert '大阪城' in p.inner_text('.leaflet-popup-content')
+        assert 'destination=34.6873%2C135.5262' in p.get_attribute('.leaflet-popup-content a','href')
+        click('.mapDays button:nth-child(2)')
+        assert pins.all_text_contents()==['1','2']
+        click('.mapDays button:nth-child(3)')
+        assert pins.all_text_contents()==['3']
+        click('.mapDays button:first-child')
+        assert pins.count()==3
+        fits()
+        js("""() => {s.items.push({day:2,name:'找不到的景點',time:'16:00'});render()}""")
+        p.locator('.stopRow').last.filter(has_text='未定位').wait_for()
+        p.locator('.stopRow').last.get_by_text('修正位置').click()
+        p.locator('.atlas').click(position={'x':110,'y':165})
+        assert pins.count()==4 and js('s.items.at(-1).mapPin.point.length===2')
+        js("() => {s.items.push({...s.items[0]});render()}")
+        p.wait_for_function("document.querySelectorAll('.tripPin').length===5")
+        assert js('''() => {
+          const [a,b]=[...document.querySelectorAll('.tripPin')].filter(n=>n.title.includes('大阪城')).map(n=>n.getBoundingClientRect())
+          return Math.hypot(a.x-b.x,a.y-b.y)>32
+        }''')
+        print('PASS Leaflet, all/day filters, Kyoto/Osaka bounds, popup, navigation and manual pin')
         click('header button')
         click('#goMember')
         click('#autoSync')

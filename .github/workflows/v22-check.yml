@@ -15,6 +15,13 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/static-check.cjs
+      - run: |
+          node --check map.js
+          mkdir -p "$RUNNER_TEMP/leaflet"
+          for f in leaflet.css leaflet.js; do
+            curl -fsSL --retry 3 "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/$f" -o "$RUNNER_TEMP/leaflet/$f"
+          done
+          echo "LEAFLET_DIR=$RUNNER_TEMP/leaflet" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
