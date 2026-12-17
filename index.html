@@ -264,85 +264,9 @@ else systemTheme.addListener(applyTheme)
     el('cloudStatus').textContent = msg; el('entryStatus').textContent=msg;
   };
 
-  // Vercel 分支預覽限定使用虛擬帳號，連線及憑證均不送往正式專案。
-  const preview=location.hostname.endsWith('.vercel.app') &&
-    location.hostname!=='travel-planner-psi-ashen.vercel.app'
-  function previewClient(){
-    let notify,user
-    // 模擬雲端與本機工作區分開。跨分頁也必須在同一筆交易內比較版本及寫入。
-    function access(id,signal,write){
-      return new Promise((resolve,reject)=>{
-        const open=indexedDB.open('travel-preview-v22',1)
-        open.onupgradeneeded=()=>open.result.createObjectStore('workspaces')
-        open.onerror=()=>reject(open.error)
-        open.onsuccess=()=>{
-          const db=open.result
-          if(signal.aborted||user?.id!==id){
-            db.close()
-            return reject(Error('已取消或帳號已切換'))
-          }
-          const tx=db.transaction('workspaces',write?'readwrite':'readonly')
-          db.close()
-          const store=tx.objectStore('workspaces')
-          let result
-          const cancel=()=>{try{tx.abort()}catch{}}
-          signal.addEventListener('abort',cancel,{once:true})
-          tx.onabort=()=>reject(tx.error||Error('模擬雲端交易已取消'))
-          tx.oncomplete=()=>resolve({data:result})
-          const request=store.get(id)
-          request.onsuccess=()=>{
-            if(signal.aborted||user?.id!==id)return cancel()
-            const row=request.result
-            if(!write){result=row?[row]:[];return}
-            if((row?.revision??0)!==write.expected){result=null;return}
-            result=write.expected+1
-            store.put({revision:result,data:write.data},id)
-          }
-        }
-      })
-    }
-    const change=id=>{
-      user=id?{id,email:id+'@example.invalid'}:null
-      notify(user?'SIGNED_IN':'SIGNED_OUT',user?{user}:null)
-    }
-    fields.hidden=true
-    fields.before('隔離測試版 · 僅使用假資料。模擬雲端僅存於此瀏覽器，重新整理後保留，不跨裝置。')
-    for(const id of ['demo-a','demo-b']){
-      const button=document.createElement('button')
-      button.textContent='測試會員 '+id.slice(-1).toUpperCase()
-      button.onclick=()=>change(id)
-      fields.before(button)
-    }
-    el('cloudRead').parentElement.hidden=true
-    return {
-      auth:{
-        onAuthStateChange(fn){notify=fn;change(null)},
-        async signOut(){change(null);return {}},
-        async getUser(){return {data:{user}}}
-      },
-      from(){
-        return {
-          select(){return this},
-          eq(key,id){this.id=id;return this},
-          limit(){return this},
-          abortSignal(signal){return access(this.id,signal)}
-        }
-      },
-      rpc(name,{p_owner,p_expected,p_data}){
-        return {abortSignal:signal=>access(p_owner,signal,{expected:p_expected,data:p_data})}
-      }
-    }
-  }
-  if (!preview&&!window.supabase) {
-    status('雲端元件載入失敗，請重新整理');
-    return;
-  }
-
-  const db = preview?previewClient():window.supabase.createClient(
-    'https://fkqnhfhlokxhwzwseywt.supabase.co',
-    'sb_publishable_hMrIsLPxyeNfFvQjQ1blPg_1JSjmOQI'
-  );
-
+  fields.before('真實雲端測試環境 · 請只使用專用測試帳號與虛構資料')
+  if(!window.supabase){status('雲端元件載入失敗');return}
+  const db=window.supabase.createClient('https://fueewsqdteevgxkdqrpd.supabase.co','sb_publishable_0Iop26yzmJDCtEAjzb7ylg_JmiYJRTB')
 
   const run = fn => async () => {
     if (busy) return;
