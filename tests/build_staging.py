@@ -14,9 +14,10 @@ def build(ref, public_key, output):
         raise ValueError('Require a distinct test project ref')
     if not re.fullmatch('sb_publishable_[A-Za-z0-9_-]{16,100}', public_key) or public_key in html:
         raise ValueError('Require a distinct publishable test key')
-    start = html.index('  // Vercel 分支預覽')
-    end = html.index('  const run =', start)
-    client = """  fields.before('真實雲端測試環境 · 請只使用專用測試帳號與虛構資料')
+    start = html.index('  // BEGIN SUPABASE CLIENT')
+    end = html.index('  // END SUPABASE CLIENT', start)
+    client = """  // BEGIN SUPABASE CLIENT
+  fields.before('真實雲端測試環境 · 請只使用專用測試帳號與虛構資料')
   if(!window.supabase){status('雲端元件載入失敗');return}
   const db=window.supabase.createClient('https://%s.supabase.co','%s')
 

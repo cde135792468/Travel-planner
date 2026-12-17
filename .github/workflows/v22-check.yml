@@ -42,3 +42,4 @@ jobs:
           python tests/sdk.py
           ENGINE=webkit python tests/sdk.py
           TEST_STAGING_BUILD=1 python tests/sdk.py
+          TEST_STAGING_BUILD=1 ENGINE=webkit python tests/sdk.py
