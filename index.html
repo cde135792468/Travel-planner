@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旅途 Travel Planner V2.2</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#283b32;font:15px system-ui;--card:#fff;--line:#dedfd7}body.dark{background:#18231f;color:#e5ece5;--card:#26352e;--line:#43544b}header,main{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:32px;margin:8px 0}small{opacity:.7}button,input,select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--card);color:inherit}button{cursor:pointer}button.primary,.active{background:#52745e;color:white}nav{display:flex;gap:8px;overflow:auto;padding:12px 0}nav button{white-space:nowrap}.hero{background:#dce6d9;color:#283b32;padding:30px;border-radius:20px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.card,section{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:12px}.cards strong{display:block;font-size:25px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.line input{min-width:80px;flex:1}.line a{color:inherit}.muted{opacity:.7}a{color:#52745e}form{display:flex;flex-wrap:wrap;gap:8px}iframe{width:100%;height:360px;border:0;border-radius:12px} @media(max-width:600px){header,main{padding:14px}.cards{gap:6px}.card{padding:10px}.cards strong{font-size:19px}.hero{padding:20px}}@media print{nav,button,form,header{display:none!important}body{background:white;color:black}section{break-inside:avoid}}input,select,textarea{max-width:100%}button{min-height:44px;touch-action:manipulation}form{margin-top:12px}#storageStatus{font-size:13px} @media(max-width:600px){form input:not([type=time]){flex:1;min-width:0;width:100%}.line input{max-width:100%}} @media print{body.dark{--card:white;--line:#ddd;color:black;background:white}input{color:black;border:0}a{color:black}} /* Dark mode hero controls */ body.dark .hero input{color:#e5ece5;background:#26352e;border-color:#62766a;color-scheme:dark;-webkit-text-fill-color:#e5ece5;opacity:1} body.dark .hero input::-webkit-date-and-time-value{color:#e5ece5;-webkit-text-fill-color:#e5ece5} @media print{body.dark .hero input{color:#283b32;background:white;color-scheme:light;-webkit-text-fill-color:#283b32}body.dark .hero input::-webkit-date-and-time-value{color:#283b32;-webkit-text-fill-color:#283b32}}.dayTabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.dayTabs button{white-space:nowrap;flex-shrink:0}.dayArrows{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.dayArrows button:disabled{opacity:.4;cursor:default}@media print{.dayPicker{display:none!important}}[hidden]{display:none!important}.entry{max-width:440px;margin:5vh auto;padding:24px}.entry input{width:100%}.entry .line{border:0}.tripGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.tripTile{text-align:left;padding:20px;min-height:110px}.tripTile strong{display:block;font-size:20px;margin-bottom:8px}.screenNav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}@media print{#entry,#homeScreen,#screenNav,#memberPanel{display:none!important}}summary,button,section{overflow-wrap:anywhere}summary{padding:12px 0;cursor:pointer}
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旅途 Travel Planner V2.2</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#283b32;font:15px system-ui;--card:#fff;--line:#dedfd7}body.dark{background:#18231f;color:#e5ece5;--card:#26352e;--line:#43544b}header,main{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:32px;margin:8px 0}small{opacity:.7}button,input,select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--card);color:inherit}button{cursor:pointer}button.primary,.active{background:#52745e;color:white}nav{display:flex;gap:8px;overflow:auto;padding:12px 0}nav button{white-space:nowrap}.hero{background:#dce6d9;color:#283b32;padding:30px;border-radius:20px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.card,section{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:12px}.cards strong{display:block;font-size:25px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.line input{min-width:80px;flex:1}.line a{color:inherit}.muted{opacity:.7}a{color:#52745e}form{display:flex;flex-wrap:wrap;gap:8px}iframe{width:100%;height:360px;border:0;border-radius:12px} @media(max-width:600px){header,main{padding:14px}.cards{gap:6px}.card{padding:10px}.cards strong{font-size:19px}.hero{padding:20px}}@media print{nav,button,form,header{display:none!important}body{background:white;color:black}section{break-inside:avoid}}input,select,textarea{max-width:100%}button{min-height:44px;touch-action:manipulation}form{margin-top:12px}#storageStatus{font-size:13px} @media(max-width:600px){form input:not([type=time]){flex:1;min-width:0;width:100%}.line input{max-width:100%}} @media print{body.dark{--card:white;--line:#ddd;color:black;background:white}input{color:black;border:0}a{color:black}} /* Dark mode hero controls */ body.dark .hero input{color:#e5ece5;background:#26352e;border-color:#62766a;color-scheme:dark;-webkit-text-fill-color:#e5ece5;opacity:1} body.dark .hero input::-webkit-date-and-time-value{color:#e5ece5;-webkit-text-fill-color:#e5ece5} @media print{body.dark .hero input{color:#283b32;background:white;color-scheme:light;-webkit-text-fill-color:#283b32}body.dark .hero input::-webkit-date-and-time-value{color:#283b32;-webkit-text-fill-color:#283b32}}.dayTabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.dayTabs button{white-space:nowrap;flex-shrink:0}.dayArrows{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.dayArrows button:disabled{opacity:.4;cursor:default}@media print{.dayPicker{display:none!important}}[hidden]{display:none!important}.entry{max-width:440px;margin:5vh auto;padding:24px}.entry input{width:100%}.entry .line{border:0}.tripGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.tripTile{text-align:left;padding:20px;min-height:110px}.tripTile strong{display:block;font-size:20px;margin-bottom:8px}.screenNav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}@media print{#entry,#homeScreen,#screenNav,#memberPanel{display:none!important}}summary,button,section{overflow-wrap:anywhere}summary{padding:12px 0;cursor:pointer}
 input,select,textarea{font-size:16px;min-width:0;max-width:100%}
 button{min-height:44px}body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 @media(max-width:480px){.line>*{max-width:100%}.line{flex-wrap:wrap}header{flex-wrap:wrap}section{min-width:0}}
@@ -264,6 +264,20 @@ else systemTheme.addListener(applyTheme)
     el('cloudStatus').textContent = msg; el('entryStatus').textContent=msg;
   };
 
+  // Only the SDK exchanges codes and consumes implicit callbacks.
+  const query=new URLSearchParams(location.search)
+  const fragment=new URLSearchParams(location.hash.slice(1))
+  const param=k=>fragment.get(k)||query.get(k)
+  const implicit=fragment.has('access_token')
+  const codeCallback=query.has('code')
+  const authOptions={auth:{flowType:implicit?'implicit':'pkce'}}
+  let callbackError=param('error_code')||param('error')
+  let pendingHash=param('type')==='recovery'&&!implicit&&!codeCallback&&!callbackError
+    ? param('token_hash') : null
+  function cleanCallback(){
+    history.replaceState(history.state,'',location.pathname)
+  }
+  if(callbackError||param('token_hash'))cleanCallback()
   // BEGIN SUPABASE CLIENT
   // Vercel 分支預覽限定使用虛擬帳號，連線及憑證均不送往正式專案。
   const preview=location.hostname.endsWith('.vercel.app') &&
@@ -341,7 +355,7 @@ else systemTheme.addListener(applyTheme)
 
   const db = preview?previewClient():window.supabase.createClient(
     'https://fkqnhfhlokxhwzwseywt.supabase.co',
-    'sb_publishable_hMrIsLPxyeNfFvQjQ1blPg_1JSjmOQI'
+    'sb_publishable_hMrIsLPxyeNfFvQjQ1blPg_1JSjmOQI', authOptions
   );
 
 
@@ -353,6 +367,7 @@ else systemTheme.addListener(applyTheme)
     entry.setAttribute('aria-busy', String(value))
     for (const button of entry.querySelectorAll('button')) button.disabled = value
     el('cloudLogout').disabled = value
+    updateCooldown()
   }
   const run = fn => async () => {
     if (busy) return;
@@ -635,16 +650,106 @@ else systemTheme.addListener(applyTheme)
   el('syncRestore').onclick=()=>synchronize(true)
   window.addEventListener('online',()=>{if(enabled.checked&&!blocked)syncNow()})
   const reset=document.createElement('button');reset.textContent='忘記密碼';
-  reset.onclick=run(async()=>{const email=el('cloudEmail').value.trim();if(!email)throw Error('請輸入電子郵件');const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'});if(error)throw error;status('若帳號存在，請查收重設密碼信')});
-  fields.append(reset);
+  fields.append(reset)
+  const cooldownKey='travel:v22:recoveryUntil'
+  let until=0, timer
+  try{until=Number(localStorage.getItem(cooldownKey))||0}catch{}
+  function updateCooldown(){
+    clearTimeout(timer)
+    const seconds=Math.ceil((until-Date.now())/1000)
+    reset.disabled=busy||seconds>0
+    reset.textContent=seconds>0?'重新寄送（'+seconds+' 秒）':'忘記密碼'
+    if(seconds>0)timer=setTimeout(updateCooldown,1000)
+  }
+  updateCooldown()
+  window.addEventListener('storage',e=>{
+    if(e.key===cooldownKey){until=Number(e.newValue)||0;updateCooldown()}
+  })
+  const limited=e=>e?.status===429||/^over_.*rate_limit$/.test(e?.code)
+  function cooldown(){
+    until=Date.now()+60000
+    try{localStorage.setItem(cooldownKey,String(until))}catch{}
+    updateCooldown()
+  }
+  const rateMessage='寄信次數已達上限，請勿連續申請。冷卻結束後若仍受限，請稍後再試。'
+  reset.onclick=run(async()=>{
+    if(until>Date.now())return
+    const email=el('cloudEmail').value.trim()
+    if(!email)throw Error('請輸入電子郵件')
+    try{
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'})
+      if(error)throw error
+      cooldown()
+      status('若帳號存在，請查收最新重設密碼信。有驗證碼請在此輸入，否則請用申請時的同一瀏覽器開啟連結一次。')
+    }catch(e){
+      if(limited(e)){cooldown();return status(rateMessage)}
+      status('無法確認寄信結果，請先查看信箱並檢查網路。')
+    }
+  })
+
+  // Never verify on GET. A scanner opening a custom hash link cannot redeem it.
+  const verify=document.createElement('button')
+  const otp=document.createElement('input')
+  otp.placeholder='信中若有重設驗證碼，請輸入'
+  otp.autocomplete='one-time-code'
+  otp.inputMode='numeric'
+  otp.maxLength=10
+  otp.hidden=!!pendingHash
+  verify.textContent=pendingHash?'確認重設密碼':'驗證重設碼'
+  if(typeof db.auth.verifyOtp==='function')fields.append(otp,verify)
+  const expired='連結或驗證碼已使用或失效。請先查看原分頁是否已開啟新密碼畫面，否則請重新申請。'
+  verify.onclick=run(async()=>{
+    const email=el('cloudEmail').value.trim()
+    const token=otp.value.trim()
+    if(!pendingHash&&(!email||!/^\d{6,10}$/.test(token)))return status('請輸入電子郵件與信中的數字驗證碼')
+    const args=pendingHash?{token_hash:pendingHash}:{email,token}
+    pendingHash=null
+    otp.hidden=false
+    otp.value=''
+    verify.textContent='驗證重設碼'
+    try{
+      const {error}=await db.auth.verifyOtp({...args,type:'recovery'})
+      if(error)throw error
+    }catch(e){
+      status(limited(e)?'驗證次數過多，請稍後再試':e.status>=400&&e.status<500?expired:'驗證未完成，請檢查網路及原分頁。')
+    }
+  })
 
   const recoveryBox=document.createElement('div')
   panel.prepend(recoveryBox)
+  // UI hint only. Bind it to the SDK session, never to an email or URL flag.
+  // A repeated expired link or reload must not hide an unfinished recovery.
+  const resumeKey='travel:v22:recovering'
+  function recoverySession(session){
+    try{
+      const payload=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
+      const id=JSON.parse(atob(payload)).session_id
+      return typeof id==='string'&&id?session.user.id+':'+id:null
+    }catch{return null}
+  }
+  function rememberRecovery(id){
+    try{
+      if(id)localStorage.setItem(resumeKey,id)
+      else localStorage.removeItem(resumeKey)
+    }catch{}
+  }
   db.auth.onAuthStateChange((event,session)=>{
     const next=session?.user?.id||null
+    if(event==='SIGNED_OUT')rememberRecovery(null)
+    if(event==='INITIAL_SESSION'&&next){
+      const id=recoverySession(session)
+      try{
+        if(id&&localStorage.getItem(resumeKey)===id){
+          event='PASSWORD_RECOVERY'
+          if(implicit||codeCallback)cleanCallback()
+        }
+      }catch{}
+    }
+    if(event==='PASSWORD_RECOVERY'&&next&&recovery&&account===next)return
     if(account!==next||event==='PASSWORD_RECOVERY'){
       account=next
       recovery=!!next&&event==='PASSWORD_RECOVERY'
+      if(recovery)rememberRecovery(recoverySession(session))
       guest=false
       recoveryBox.replaceChildren()
       el('cloudRecords').replaceChildren()
@@ -652,6 +757,7 @@ else systemTheme.addListener(applyTheme)
       resetSync()
       changeScope(next||'guest')
       showScreen(recovery?'member':next?'home':'entry')
+      if(next){otp.value='';pendingHash=null;otp.hidden=false;verify.textContent='驗證重設碼'}
       if(recovery){
         recoveryBox.innerHTML='<input autocomplete="new-password" type="password" placeholder="新密碼（至少12字元）"><button>更新密碼</button>'
         const input=recoveryBox.querySelector('input')
@@ -661,8 +767,9 @@ else systemTheme.addListener(applyTheme)
           if(!recovery||user.id!==next||!input.isConnected)return
           const {error}=await db.auth.updateUser({password:input.value})
           if(!input.isConnected)return
-          if(error)throw error
+          if(error)throw Error(error.code==='same_password'?'請使用不同於原本的新密碼':error.code==='weak_password'?'密碼強度不足，請增加長度及字元種類':'密碼更新未完成，請確認網路與驗證狀態')
           recoveryBox.replaceChildren()
+          rememberRecovery(null)
           recovery=false
           resetSync()
           status('密碼已更新')
@@ -670,9 +777,15 @@ else systemTheme.addListener(applyTheme)
         })
       }
     }
-    const authError=new URLSearchParams(location.hash.slice(1)).get('error_code')||new URLSearchParams(location.search).get('error_code')
     if(event==='SIGNED_OUT' && busy)return status('正在完成登出…')
-    status(next?'已登入：'+session.user.email:authError?'驗證連結失效，請重新申請':'尚未登入')
+    if(recovery)return status('已驗證，請設定新密碼')
+    if(event==='INITIAL_SESSION'){
+      if(implicit||codeCallback)cleanCallback()
+      if(callbackError)return status(callbackError==='otp_expired'?expired:'驗證未完成，請使用最新郵件或重新申請。')
+      if((implicit||codeCallback)&&!next)return status('無法完成回跳驗證。請使用原瀏覽器及相同預覽網址，或改用信中驗證碼。')
+      if(pendingHash)return status('請確認這是你申請的重設郵件，再按確認重設密碼。')
+    }
+    status(next?'已登入：'+session.user.email:'尚未登入')
   })
   document.title = '旅途 Travel Planner V2.2 Beta';
 

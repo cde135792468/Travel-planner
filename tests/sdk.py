@@ -4,7 +4,7 @@ import json
 import os
 import time
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 from playwright.sync_api import sync_playwright
 
 from tempfile import TemporaryDirectory
@@ -20,12 +20,16 @@ uid = '00000000-0000-4000-8000-000000000001'
 user = dict(id=uid, email='a@example.test', aud='authenticated', role='authenticated')
 def encode(data):
     return base64.urlsafe_b64encode(json.dumps(data).encode()).decode().rstrip('=')
-token = '.'.join([encode(dict(alg='HS256')),encode(dict(sub=uid,exp=int(time.time())+3600)),encode('fixture')])
+token = '.'.join([encode(dict(alg='HS256')),encode(dict(sub=uid,session_id='fixture-session',exp=int(time.time())+3600)),encode('fixture')])
 session = dict(user=user,access_token=token,token_type='bearer',expires_in=3600,refresh_token='fixture')
 rows=[]
 changes=[]
 held_logout=[]
 recoveries=[]
+redirects=[]
+exchanges=[]
+verified=[]
+throttle=False
 delay_logout=False
 errors=[]
 origin='https://device.test/'
@@ -42,12 +46,25 @@ def route(r):
              'Access-Control-Allow-Headers':req.headers.get('access-control-request-headers','*')}
     if req.method=='OPTIONS':
         return r.fulfill(status=204,headers=headers)
-    if path=='/auth/v1/token':
+    if path=='/auth/v1/verify':
+        data=req.post_data_json
+        assert data['type']=='recovery'
+        verified.append('hash' if data.get('token_hash') else 'otp')
+        payload=session
+    elif path=='/auth/v1/token':
+        if 'grant_type=pkce' in req.url:
+            assert req.post_data_json.get('code_verifier')
+            exchanges.append('pkce')
         payload=session
     elif path in ['/auth/v1/signup','/auth/v1/recover']:
         assert 'redirect_to=https%3A%2F%2Fdevice.test%2F' in req.url
         if path.endswith('recover'):
             assert req.method=='POST'
+            if throttle:
+                return r.fulfill(status=429,headers=headers,json={'code':'over_email_send_rate_limit','message':'limited'})
+            if req.post_data_json.get('code_challenge'):
+                assert req.post_data_json['code_challenge_method']=='s256'
+                redirects.append(parse_qs(urlparse(req.url).query)['redirect_to'][0])
             recoveries.append(req.post_data_json['email'])
         payload=user if path.endswith('signup') else {}
     elif path=='/auth/v1/user':
@@ -152,7 +169,60 @@ with sync_playwright() as pw:
         b.get_by_text('更新密碼').click()
         b.wait_for_selector('#homeScreen')
         assert changes==['password']
+        def fresh(suffix=''):
+            p=browser.new_page()
+            p.set_default_timeout(5000)
+            p.on('pageerror',lambda e:errors.append(type(e).__name__))
+            p.route('**/*',route)
+            p.goto(origin+suffix)
+            return p
+        c=fresh()
+        c.fill('#cloudEmail',user['email'])
+        c.get_by_text('忘記密碼').click()
+        c.locator('#entryStatus').filter(has_text='重設密碼信').wait_for()
+        assert redirects and c.get_by_text('重新寄送',exact=False).is_disabled()
+        c.reload()
+        assert c.get_by_text('重新寄送',exact=False).is_disabled()
+        target=redirects[-1]+('&' if '?' in redirects[-1] else '?')+'code=fixture'
+        missing=fresh(target[len(origin):])
+        missing.locator('#entryStatus').filter(has_text='原瀏覽器').wait_for()
+        assert not exchanges
+        c.goto(target)
+        c.get_by_text('更新密碼').wait_for()
+        assert c.url==origin and exchanges==['pkce']
+        c.goto(origin+'?error=access_denied&error_code=otp_expired')
+        c.get_by_text('更新密碼').wait_for()
+        assert c.url==origin and exchanges==['pkce']
+        c.fill('#memberPanel input[type=password]','second-fixture-password')
+        c.get_by_text('更新密碼').click()
+        c.wait_for_selector('#homeScreen')
+        assert changes==['password','password']
+        c.reload()
+        c.wait_for_selector('#homeScreen')
+        assert exchanges==['pkce']
+        for sep in ['?','#']:
+            failed=fresh(sep+'error=access_denied&error_code=otp_expired')
+            failed.locator('#entryStatus').filter(has_text='已使用或失效').wait_for()
+            assert failed.url==origin and not failed.get_by_text('更新密碼').is_visible()
+            failed.close()
+        h=fresh('#type=recovery&token_hash=fixture')
+        h.get_by_text('確認重設密碼',exact=True).wait_for()
+        assert not verified and h.url==origin
+        h.get_by_text('確認重設密碼',exact=True).click()
+        h.get_by_text('更新密碼').wait_for()
+        assert verified==['hash']
+        throttle=True
+        d=fresh()
+        d.fill('#cloudEmail',user['email'])
+        d.get_by_text('忘記密碼').click()
+        d.locator('#entryStatus').filter(has_text='寄信次數').wait_for()
+        assert d.get_by_text('重新寄送',exact=False).is_disabled()
+        d.get_by_placeholder('信中若有重設驗證碼',exact=False).fill('123456')
+        d.get_by_text('驗證重設碼').click()
+        d.get_by_text('更新密碼').wait_for()
+        assert verified==['hash','otp']
         assert not errors,errors
+        print('PASS PKCE single exchange, missing verifier, expired links, hash confirmation, throttle and OTP')
         print('PASS real SDK login, authenticated CAS, two devices, reload, logout, signup, email and recovery callbacks')
     finally:
         browser.close()

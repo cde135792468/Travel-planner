@@ -19,7 +19,7 @@ def build(ref, public_key, output):
     client = """  // BEGIN SUPABASE CLIENT
   fields.before('真實雲端測試環境 · 請只使用專用測試帳號與虛構資料')
   if(!window.supabase){status('雲端元件載入失敗');return}
-  const db=window.supabase.createClient('https://%s.supabase.co','%s')
+  const db=window.supabase.createClient('https://%s.supabase.co','%s',authOptions)
 
 """ % (ref,public_key)
     html = html[:start]+client+html[end:]
