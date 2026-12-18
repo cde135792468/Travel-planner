@@ -96,8 +96,9 @@ def route(r):
 
 with sync_playwright() as pw:
     browser=getattr(pw,os.getenv('ENGINE','chromium')).launch(executable_path=os.getenv('BROWSER_PATH'))
-    def device():
-        p=browser.new_page()
+    peer=pw.webkit.launch(executable_path=os.environ['PEER_WEBKIT']) if os.getenv('PEER_WEBKIT') else browser
+    def device(engine=browser):
+        p=engine.new_page()
         p.set_default_timeout(5000)
         p.on('pageerror',lambda e:errors.append(str(e)))
         p.on('dialog',lambda d:d.accept())
@@ -120,22 +121,56 @@ with sync_playwright() as pw:
         a=device()
         a.click('#autoSync')
         wait(a,'已同步')
-        b=device()
-        b.click('#autoSync')
-        wait(b,'已同步')
         edit(a,'裝置甲')
         wait(a,'已同步')
+        b=device(peer)
+        wait(b,'已同步')
+        assert b.evaluate('s.name')=='裝置甲' and len(rows)==2
+        b.click('#goHome')
+        edit(a,'前景更新')
+        wait(a,'已同步')
+        b.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        b.locator('#tripGrid').get_by_text('前景更新').wait_for()
+        assert b.evaluate('trips.length')==3 and len(rows)==3
+        b.context.set_offline(True)
+        edit(a,'重連更新')
+        wait(a,'已同步')
+        b.context.set_offline(False)
+        b.locator('#tripGrid').get_by_text('重連更新').wait_for()
+        edit(a,'重新整理更新')
+        wait(a,'已同步')
+        b.reload()
+        b.locator('#tripGrid').get_by_text('重新整理更新').wait_for()
+        assert b.evaluate('trips.length')==5 and len(rows)==5
+        b.click('#goMember')
+        b.click('#autoSync')
+        wait(b,'已同步')
+        b.context.set_offline(True)
         edit(b,'裝置乙')
+        wait(b,'離線')
+        edit(a,'甲的新修改')
+        wait(a,'已同步')
+        b.context.set_offline(False)
         wait(b,'衝突')
-        assert b.evaluate('s.name')=='裝置乙'
+        b.reload()
+        b.click('#goMember')
+        wait(b,'衝突')
+        assert b.evaluate('s.name')=='裝置乙' and len(rows)==6
         b.click('#syncRestore')
         wait(b,'已同步')
-        assert b.evaluate('s.name')=='裝置甲'
-        assert len(rows)==2
+        assert b.evaluate('s.name')=='甲的新修改'
         b.reload()
         b.click('#goMember')
         wait(b,'已同步')
-        assert len(rows)==2
+        assert len(rows)==6
+        # A re-created cloud row can reuse a revision with different trips.
+        # Never push back a clean local copy merely because the versions match.
+        rows[-1]['data']['trips'][-1]['name']='重建的雲端'
+        b.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        wait(b,'衝突')
+        assert len(rows)==6 and b.evaluate('s.name')=='甲的新修改'
+        rows[-1]['data']['trips'][-1]['name']='甲的新修改'
+        print('PASS first login, foreground, reconnect, reload, offline conflict, restore and no echo writes')
         b.click('#cloudLogout')
         b.wait_for_selector('#entry')
         b.fill('#cloudEmail',user['email'])
