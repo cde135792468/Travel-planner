@@ -102,13 +102,25 @@ else systemTheme.addListener(applyTheme)
   function stored(){
     return !damaged&&!pending.has(scope)&&localStorage.getItem(scopedKey('travelTripsV2'))===saved
   }
+  function markDirty(){
+    // Invalidate the clean checkpoint BEFORE writing trips. A failed write
+    // may leave a conservative dirty flag, never a false clean checkpoint.
+    if(account===scope){
+      const k='travelSyncRevision:'+scope
+      const meta=JSON.parse(localStorage.getItem(k))||{}
+      if(meta.clean)localStorage.setItem(k,JSON.stringify({...meta,clean:false}))
+    }
+  }
   save=function(){
     trips[active]=s
     const key=scopedKey('travelTripsV2')
     try{
       if(damaged||localStorage.getItem(key)!==saved)throw Error()
       const raw=JSON.stringify(trips)
-      if(raw!==saved)localStorage.setItem(key,raw)
+      if(raw!==saved){
+        markDirty()
+        localStorage.setItem(key,raw)
+      }
       saved=raw
       localStorage.setItem(scopedKey('travelActive'),String(active))
       pending.delete(scope)
@@ -169,17 +181,19 @@ else systemTheme.addListener(applyTheme)
     }catch{throw Error('本機空間不足或無法備份，已取消操作')}
     listBackups()
   }
-  function replaceWorkspace(value){
+  function replaceWorkspace(value,automatic=false){
     if(!validWorkspace(value)||!stored())throw Error('無法安全還原，請先匯出')
-    if(!confirm('先備份目前資料，再以以下旅程取代整個工作區？\n'+value.trips.map(t=>t.name).join('、')))return false
+    if(!automatic&&!confirm('先備份目前資料，再以以下旅程取代整個工作區？\n'+value.trips.map(t=>t.name).join('、')))return false
     backup()
     if(!stored())throw Error('其他分頁已修改，已取消還原')
     const raw=JSON.stringify(value.trips)
+    markDirty()
     localStorage.setItem(scopedKey('travelTripsV2'),raw)
     saved=raw
     ;({trips,active}=structuredClone(value))
     tab=tabs[0]
     switchTrip(active)
+    if(!el('homeScreen').hidden)showScreen('home')
     return true
   }
   function localAction(fn){
@@ -512,7 +526,7 @@ else systemTheme.addListener(applyTheme)
 
   const syncPanel=document.createElement('div')
   syncPanel.innerHTML=`<hr><h3>智慧同步</h3>
-  <label><input type="checkbox" id="autoSync"> 自動同步此帳號</label>
+  <label><input type="checkbox" id="autoSync"> 自動上傳本機修改（未停用時會自動讀取雲端）</label>
   <p role="status" id="syncStatus">請先登入</p><p id="lastSync"></p>
   <button id="syncNow">立即同步</button>
   <button id="rebuild" hidden>以本機資料重建雲端備份</button>
@@ -531,6 +545,7 @@ else systemTheme.addListener(applyTheme)
   const setting=()=> 'travelSyncEnabled:'+account
   const metaKey=()=> 'travelSyncRevision:'+account
   const rebuild=el("rebuild")
+  let autoRead=false
   let base=0, flight, retry, failures=0, blocked=false
   function invalidate(){
     rebuild.hidden=true
@@ -547,6 +562,7 @@ else systemTheme.addListener(applyTheme)
   function resetSync(){
     invalidate()
     enabled.checked=false
+    autoRead=false
     base=0
     displayTime()
     report(account?'尚未啟用同步':'請先登入')
@@ -555,33 +571,37 @@ else systemTheme.addListener(applyTheme)
       const meta=JSON.parse(localStorage.getItem(metaKey()))||{}
       if(localStorage.getItem('travelMember:'+account+':travelTripsV2')!==null&&Number.isSafeInteger(meta.base)&&meta.base>0)base=meta.base
       displayTime(meta.time)
-      enabled.checked=localStorage.getItem(setting())==='1'
-      if(enabled.checked) retry=setTimeout(syncNow,0)
+      const mode=localStorage.getItem(setting())
+      enabled.checked=mode==='1'
+      autoRead=mode!=='0'
+      if(autoRead)retry=setTimeout(checkCloud,0)
     }catch{report('無法讀取同步設定，請先匯出本機資料')}
   }
-  function acknowledge(revision){
+  function acknowledge(revision,value){
     rebuild.hidden=true
+    const clean=same(value.trips,trips)&&stored()
     base=revision
     const time=Date.now()
     displayTime(time)
-    localStorage.setItem(metaKey(),JSON.stringify({base,time}))
+    localStorage.setItem(metaKey(),JSON.stringify({base,time,clean}))
     failures=0
     blocked=false
-    report('已同步')
+    report(clean?'已同步':'本機有新修改，等待同步')
   }
   function conflict(){
     rebuild.hidden=true
     blocked=true
     report('版本衝突，已暫停。請先匯出，再選擇保留本機或載入雲端。')
   }
-  async function synchronize(restore,recreate=false){
+  async function synchronize(restore,recreate=false,background=false){
     if(!account||account!==scope||recovery)return report('請先完成登入或重設密碼')
     if(flight)return report('同步進行中')
     if(!restore&&!recreate&&!rebuild.hidden)return report('找不到先前的雲端備份，已暫停。請保留本機或確認重建。')
-    if(!restore&&!recreate&&(!enabled.checked||blocked))return report(blocked?'版本衝突，請選擇保留本機或載入雲端':'請先啟用同步')
+    if(!restore&&!recreate&&(!enabled.checked&&!background||blocked))return report(blocked?'版本衝突，請選擇保留本機或載入雲端':'請先啟用同步')
     if(!navigator.onLine)return report('離線，請確認本機儲存狀態。啟用自動同步後將於連線時重試。')
     clearTimeout(retry)
     const id=account, token=epoch, snapshot=workspace(), expected=base
+    let rowValue
     const controller=flight=new AbortController()
     const live=()=>epoch===token&&flight===controller&&!controller.signal.aborted
     const deadline=setTimeout(()=>controller.abort(),12000)
@@ -592,7 +612,10 @@ else systemTheme.addListener(applyTheme)
       if(error)throw error
       if(!live())return
       const row=data[0]
+      rowValue=row?.data?.trips
       if(row&&(!Number.isSafeInteger(row.revision)||row.revision<1||!validWorkspace(row.data)))throw Error('雲端資料格式異常')
+      // Selection is local UI state. It must not cause a write or a conflict.
+      const unchanged=()=>stored()&&same(snapshot.trips,trips)
       let compare=expected
       if(!row&&expected>0){
         blocked=true
@@ -609,17 +632,35 @@ else systemTheme.addListener(applyTheme)
         if(!row)throw Error('尚無雲端備份')
         if(!same(snapshot,workspace()))throw Error('讀取時本機有修改，請重試')
         if(!replaceWorkspace(row.data))return report('已取消載入')
-        return acknowledge(row.revision)
+        return acknowledge(row.revision,row.data)
       }
       // Another tab may have saved since this request started.
       if(!stored())return conflict()
-      if(row&&same(snapshot,row.data))return acknowledge(row.revision)
-      if((row?.revision??0)!==compare||!stored())return conflict()
+      if(row&&row.revision<expected)return conflict()
+      if(row&&same(snapshot.trips,row.data.trips))return acknowledge(row.revision,row.data)
+      const meta=JSON.parse(localStorage.getItem(metaKey()))||{}
+      const empty=!expected&&!meta.base&&same(snapshot.trips,[{...fresh(),name:'新旅程',items:[]}])
+      if(row&&row.revision>expected){
+        // No checkpoint on older installations: require manual resolution
+        // unless the local workspace is exactly the untouched placeholder.
+        if(!empty&&!(expected>0&&meta.base===expected&&meta.clean===true))return conflict()
+        if(!unchanged())return conflict()
+        if(!el('editorScreen').hidden&&document.activeElement?.matches('input,textarea,select,[contenteditable]'))
+          return report('雲端有更新，編輯結束後再檢查')
+        replaceWorkspace(row.data,true)
+        return acknowledge(row.revision,row.data)
+      }
+      // A clean checkpoint cannot legitimately diverge at the same
+      // revision (e.g. a removed and re-created remote workspace).
+      if(row&&meta.clean===true&&meta.base===expected)return conflict()
+      if((row?.revision??0)!==compare)return conflict()
+      if(!unchanged())return
+      if(!enabled.checked&&!recreate)return report(row?'本機有修改，請啟用自動上傳':'尚無雲端備份，可啟用自動上傳')
       const result=await db.rpc('workspace_compare_swap',{p_owner:id,p_expected:compare,p_data:snapshot}).abortSignal(controller.signal)
       if(!live())return
       if(result.error)throw result.error
       if(result.data!==compare+1||!stored())return conflict()
-      acknowledge(result.data)
+      acknowledge(result.data,snapshot)
     }catch(e){
       if(epoch===token&&!controller.signal.aborted)report('同步失敗：'+e.message+'。未取代本機資料')
       if(epoch===token)failures++
@@ -628,10 +669,10 @@ else systemTheme.addListener(applyTheme)
       if(epoch===token){
         flight=null
         if(controller.signal.aborted){report('同步逾時，未取代本機資料');failures++}
-        if(enabled.checked&&!blocked){
-          const changed=!same(snapshot,workspace())
+        if(autoRead&&!blocked){
+          const changed=!same(snapshot.trips,trips)&&!same(rowValue,trips)
           if(changed)report('本機有新修改，等待同步')
-          retry=setTimeout(syncNow,failures?Math.min(60000,2000*2**failures):changed?500:15000)
+          retry=setTimeout(checkCloud,failures?Math.min(60000,2000*2**failures):changed?500:15000)
         }
       }
     }
@@ -640,6 +681,7 @@ else systemTheme.addListener(applyTheme)
   enabled.onchange=()=>{
     invalidate()
     if(!account||recovery||enabled.checked&&!confirm('自動同步全部旅程？版本衝突時將暫停。'))enabled.checked=false
+    autoRead=enabled.checked
     if(account)try{localStorage.setItem(setting(),enabled.checked?'1':'0')}catch{enabled.checked=false;return report('無法儲存設定')}
     if(enabled.checked)syncNow()
     else report('已保留本機並停用同步')
@@ -648,7 +690,12 @@ else systemTheme.addListener(applyTheme)
   el('syncNow').onclick=syncNow
   rebuild.onclick=()=>synchronize(false,true)
   el('syncRestore').onclick=()=>synchronize(true)
-  window.addEventListener('online',()=>{if(enabled.checked&&!blocked)syncNow()})
+  function checkCloud(){
+    if(account&&!recovery&&autoRead&&!blocked&&!flight&&!document.hidden)
+      return synchronize(false,false,true)
+  }
+  for(const event of ['online','pageshow','focus'])window.addEventListener(event,checkCloud)
+  document.addEventListener('visibilitychange',checkCloud)
   const reset=document.createElement('button');reset.textContent='忘記密碼';
   fields.append(reset)
   const cooldownKey='travel:v22:recoveryUntil'
