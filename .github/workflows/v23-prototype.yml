@@ -1,0 +1,23 @@
+name: V2.3 isolated prototype
+on:
+  push:
+    branches: [feature/v2.3-ui-redesign]
+permissions:
+  contents: read
+jobs:
+  prototype:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          node --check prototype/app.js
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps ${{ matrix.browser }}
+          ENGINE=${{ matrix.browser }} python tests/prototype.py
