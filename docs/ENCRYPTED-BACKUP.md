@@ -1,0 +1,9 @@
+# Encrypted backup pilot — staging only
+
+No production access, no paid services, no deployment. Public repository: never commit dumps, private keys, credentials, or real data. Use a separate private storage destination controlled by the owner; do not upload real dumps as public Actions artifacts.
+
+Pilot: PostgreSQL 17 pg_dump custom format, read-only connection to staging only, age public-key encryption. Keep the private age identity offline; CI needs only recipient public key. Use a staging-only database credential in GitHub environment secrets, verify database identity (staging project fueewsqdteevgxkdqrpd), TLS verify-full, and fail closed. Do not use production credentials. Never print connection strings. Use ephemeral runner and restrictive permissions. Encrypt before any upload. No schedule until storage and free quota are verified.
+
+Scope: public schema and auth users/identities need a supported Supabase export/restore procedure; raw pg_dump is not a full managed-project backup. Auth configuration, SMTP, storage objects and platform secrets need separate recovery documentation. Never restore over staging or production; use disposable local PostgreSQL/Supabase. Test with synthetic records only. Verify row counts, schema, RLS, RPC and login after restoration. Retention proposal daily 7, weekly 4, monthly 3 subject to free quota. Stop on quota exhaustion; no paid overage.
+
+Initial local pilot script encrypts an existing synthetic dump with age and refuses overwrite. It does not connect to any database or upload. Next: validate actual staging dump with owner-provided staging-only credential, configure private storage, then manual workflow, then separately approve schedule.
