@@ -69,14 +69,15 @@ const itineraryMap = (() => {
     const alive=()=>!controller.signal.aborted && root.isConnected
     const stops=trip.items.map((item,index)=>({item,index,name:String(item.name||'').trim()}))
       .sort((a,b)=>a.item.day-b.item.day||a.index-b.index)
-    const cache=new Map()
-    for(const [i,stop] of stops.entries()){
-      stop.n=i+1
+    const cache=new Map(), dayCounts=new Map()
+    for(const stop of stops){
+      stop.n=(dayCounts.get(stop.item.day)||0)+1
+      dayCounts.set(stop.item.day,stop.n)
       const pin=stop.item.mapPin
       stop.pos=pin?.name===stop.name && valid(pin.point)?pin.point:places.get(stop.name)
       stop.pending=!!stop.name&&!stop.pos
     }
-    root.innerHTML=`<h3>景點地圖</h3><div class="mapDays" aria-label="地圖日期"></div>
+    root.innerHTML=`<h3>我的行程地圖</h3><p>彩色編號標記是你的行程；底圖上的其他地名不是行程。編號每天重新計算。</p><div class="mapDays" aria-label="地圖日期"></div>
       <p role="status"></p><div class="atlas" aria-label="行程景點地圖"></div>
       <small class="tileNotice"></small><div class="stopList"></div>
       <small>地圖 © OpenStreetMap 貢獻者 · 地名查詢由 Photon 提供。未收錄的景點名稱會送出查詢，定位僅供參考。可在行程名稱補上城市，或點選「修正位置」。</small>`
@@ -92,7 +93,7 @@ const itineraryMap = (() => {
     }
     function detail(t){
       const box=document.createElement('div')
-      box.textContent=t.n+'. '+describe(t)
+      box.textContent='我的行程 · '+t.n+'. '+describe(t)
       box.append(document.createElement('br'),link(t))
       return box
     }
@@ -146,7 +147,7 @@ const itineraryMap = (() => {
         list.append(row)
         if(!map||!t.pos)continue
         const icon=L.divIcon({className:'tripPin',iconSize:[32,32],iconAnchor:[16,16],
-          html:'<span style="background:'+color(t.item.day)+'">'+t.n+'</span>'})
+          html:'<span style="background:'+color(t.item.day)+';border:2px solid white;box-shadow:0 1px 5px #0008;font-size:11px">'+Number(t.item.day)+'-'+t.n+'</span>'})
         const pin=L.marker(t.pos,{icon,title:describe(t)}).addTo(layer).bindPopup(detail(t))
         pins.push([pin,t.pos])
         pin.getElement().setAttribute('aria-label',describe(t))
