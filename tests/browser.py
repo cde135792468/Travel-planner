@@ -194,7 +194,8 @@ with sync_playwright() as pw:
         }""")
         p.wait_for_function("document.querySelectorAll('.tripPin').length===3")
         pins=p.locator('.tripPin')
-        assert pins.all_text_contents()==['1','2','3']
+        assert pins.all_text_contents()==['1-1','1-2','2-1']
+        assert '彩色編號標記是你的行程' in p.inner_text('#routeMap')
         assert '清水寺' in pins.first.get_attribute('title')
         assert js("""() => {
             const bounds=document.querySelector('.atlas').getBoundingClientRect()
@@ -210,9 +211,9 @@ with sync_playwright() as pw:
         assert '大阪城' in p.inner_text('.leaflet-popup-content')
         assert 'destination=34.6873%2C135.5262' in p.get_attribute('.leaflet-popup-content a','href')
         click('.mapDays button:nth-child(2)')
-        assert pins.all_text_contents()==['1','2']
+        assert pins.all_text_contents()==['1-1','1-2']
         click('.mapDays button:nth-child(3)')
-        assert pins.all_text_contents()==['3']
+        assert pins.all_text_contents()==['2-1']
         click('.mapDays button:first-child')
         assert pins.count()==3
         fits()
