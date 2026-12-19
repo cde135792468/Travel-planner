@@ -1,0 +1,45 @@
+name: V2.2 baseline checks
+on:
+  push:
+    branches: [feature/v2.2-cloud-sync]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node tests/static-check.cjs
+      - run: |
+          node --check map.js
+          node tests/places.cjs
+          mkdir -p "$RUNNER_TEMP/leaflet"
+          for f in leaflet.css leaflet.js; do
+            curl -fsSL --retry 3 "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/$f" -o "$RUNNER_TEMP/leaflet/$f"
+          done
+          echo "LEAFLET_DIR=$RUNNER_TEMP/leaflet" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          npm install --no-save --ignore-scripts @electric-sql/pglite@0.6.3
+          node tests/permissions.cjs
+          node tests/staging.cjs
+      - run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium webkit
+          python tests/browser.py
+          ENGINE=webkit python tests/browser.py
+      - run: |
+          export SDK_FILE="$RUNNER_TEMP/supabase.js"
+          curl --retry 3 -fsSL https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1 -o "$SDK_FILE"
+          echo "d009205e0636290a7e9a40f40b9f68f915a445da46c51e58ea3fce6cd5527c7c  $SDK_FILE" | sha256sum -c
+          python tests/sdk.py
+          ENGINE=webkit python tests/sdk.py
+          TEST_STAGING_BUILD=1 python tests/sdk.py
+          TEST_STAGING_BUILD=1 ENGINE=webkit python tests/sdk.py

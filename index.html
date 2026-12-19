@@ -1,13 +1,54 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旅途 Travel Planner V2.0.2</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#283b32;font:15px system-ui;--card:#fff;--line:#dedfd7}body.dark{background:#18231f;color:#e5ece5;--card:#26352e;--line:#43544b}header,main{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:32px;margin:8px 0}small{opacity:.7}button,input,select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--card);color:inherit}button{cursor:pointer}button.primary,.active{background:#52745e;color:white}nav{display:flex;gap:8px;overflow:auto;padding:12px 0}nav button{white-space:nowrap}.hero{background:#dce6d9;color:#283b32;padding:30px;border-radius:20px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.card,section{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:12px}.cards strong{display:block;font-size:25px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.line input{min-width:80px;flex:1}.line a{color:inherit}.muted{opacity:.7}a{color:#52745e}form{display:flex;flex-wrap:wrap;gap:8px}iframe{width:100%;height:360px;border:0;border-radius:12px} @media(max-width:600px){header,main{padding:14px}.cards{gap:6px}.card{padding:10px}.cards strong{font-size:19px}.hero{padding:20px}}@media print{nav,button,form,header{display:none!important}body{background:white;color:black}section{break-inside:avoid}}input,select,textarea{max-width:100%}button{min-height:44px;touch-action:manipulation}form{margin-top:12px}#storageStatus{font-size:13px} @media(max-width:600px){form input:not([type=time]){flex:1;min-width:0;width:100%}.line input{max-width:100%}} @media print{body.dark{--card:white;--line:#ddd;color:black;background:white}input{color:black;border:0}a{color:black}} /* Dark mode hero controls */ body.dark .hero input{color:#e5ece5;background:#26352e;border-color:#62766a;color-scheme:dark;-webkit-text-fill-color:#e5ece5;opacity:1} body.dark .hero input::-webkit-date-and-time-value{color:#e5ece5;-webkit-text-fill-color:#e5ece5} @media print{body.dark .hero input{color:#283b32;background:white;color-scheme:light;-webkit-text-fill-color:#283b32}body.dark .hero input::-webkit-date-and-time-value{color:#283b32;-webkit-text-fill-color:#283b32}}.dayTabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.dayTabs button{white-space:nowrap;flex-shrink:0}.dayArrows{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.dayArrows button:disabled{opacity:.4;cursor:default}@media print{.dayPicker{display:none!important}}</style><header><b>◉ 旅途 / TRAVEL PLANNER</b><button onclick="document.body.classList.toggle('dark');try{localStorage.travelDark=document.body.classList.contains('dark')?'1':'0'}catch{}">◐ 深色模式</button></header><main><p id="runtime" role="status" style="padding:12px;border:1px solid #b8a67c;border-radius:9px">互動功能尚未啟動。如果此訊息一直存在，請使用 HTTPS 網址在 Safari 開啟，而非檔案預覽。</p><section><small>MY TRIPS · 我的旅程</small><div class="line"><select id="trips" onchange="switchTrip(this.value)"></select><button onclick="newTrip()">＋ 新旅程</button><button onclick="cloneTrip()">複製</button><button onclick="removeTrip()">刪除</button></div><small>本機工作區 · 尚未連接雲端</small><p id="storageStatus" role="status"></p><div id="newTripForm" hidden><label>旅程名稱 <input id="newName" placeholder="例如：京都"></label> <label>天數 <input id="newDays" type="number" min="1" max="30" value="3"></label> <button onclick="createTrip()">建立</button> <button onclick="$('newTripForm').hidden=true">取消</button></div></section><div class="hero"><small>MY JOURNEY · V2.0.2</small><h1 contenteditable id="trip">高雄</h1><span>自由行旅行手帳</span><p><label>出發日期 <input id="start" type="date" onchange="s.start=this.value;render()"></label> <span id="mode"></span></p>　<label>天數 <input id="days" type="number" min="1" max="30" style="width:75px"></label></div><div class="cards"><div class="card"><small>旅行天數</small><strong id="dc"></strong></div><div class="card"><small>景點數量</small><strong id="pc"></strong></div><div class="card"><small>剩餘預算</small><strong id="bc"></strong></div></div><nav id="nav"></nav><div id="view"></div></main><script>
-window.addEventListener("error",function(e){document.getElementById("runtime").textContent="程式錯誤："+e.message});
-const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','西子灣'],['09:00','蓮池潭'],['13:00','高雄市立美術館'],['18:00','瑞豐夜市'],['09:00','衛武營國家藝術文化中心'],['14:00','旗津'],['18:00','愛河']];const fresh=()=>({name:'高雄',days:3,budget:10000,items:seed.map((x,i)=>({day:Math.floor(i/3)+1,time:x[0],name:x[1]})),expenses:[],bookings:[],packing:[{name:'身分證',done:false},{name:'行動電源',done:false}],favorites:[]});let s;try{s=JSON.parse(localStorage.travelPlanner)||fresh()}catch{s=fresh()}let trips;try{trips=JSON.parse(localStorage.travelTripsV2)}catch{};if(!trips?.length)trips=[s];let active=0;try{active=Math.min(trips.length-1,Math.max(0,Number(localStorage.travelActive)||0))}catch{};s=trips[active];let tab='每日行程';let selectedDay=1;function chooseDay(d){selectedDay=d;render()}function dayLabel(d){if(!s.start)return 'DAY '+d;const x=new Date(s.start+'T00:00:00');if(!Number.isFinite(x.getTime()))return 'DAY '+d;x.setDate(x.getDate()+d-1);return 'DAY '+d+' · '+(x.getMonth()+1)+'/'+x.getDate()}const tabs=['每日行程','景點地圖','預算記帳','航班住宿','行李清單','景點收藏','天氣匯率','分享匯出','小嵐助手','旅伴分帳','旅行日記'];const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),map=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x),money=x=>'NT$'+Number(x).toLocaleString();function save(){trips[active]=s;try{localStorage.travelPlanner=JSON.stringify(s);localStorage.travelTripsV2=JSON.stringify(trips);localStorage.travelActive=active;$('storageStatus').textContent="已儲存至此瀏覽器"}catch{$('storageStatus').textContent="無法本機儲存，請使用分享匯出備份。"};refreshTrips();$('dc').textContent=s.days;$('pc').textContent=s.items.length;$('bc').textContent=money(s.budget-s.expenses.reduce((a,b)=>a+Number(b.amount),0))}function change(t){tab=t;render()}function del(k,i){s[k].splice(i,1);render()}function move(i,d){let ids=s.items.map((x,j)=>x.day===s.items[i].day?j:-1).filter(j=>j>=0),j=ids[ids.indexOf(i)+d];if(j!==undefined){[s.items[i],s.items[j]]=[s.items[j],s.items[i]];render()}}let drag;function drop(i){if(drag===undefined)return;let x=s.items.splice(drag,1)[0];x.day=s.items[Math.min(i,s.items.length-1)]?.day||x.day;s.items.splice(i,0,x);render()}function add(k,o){if(typeof o.name==='string'){o.name=o.name.trim();if(!o.name)return}if(k==='expenses'&&(!Number.isFinite(o.amount)||o.amount<0))return;s[k].push(o);render()}function render(){save();$('nav').innerHTML=tabs.map(t=>`<button class="${t===tab?'active':''}" onclick="change('${t}')">${t}</button>`).join('');let h='';if(tab===tabs[0]){h='<section><button class="primary" onclick="suggest()">✦ 自動行程建議</button> <small>內建高雄範本，非生成式 AI</small></section>';selectedDay=Math.min(selectedDay,s.days);h+=`<section class="dayPicker"><div class="dayTabs"><button class="${selectedDay===0?'active':''}" onclick="chooseDay(0)">全部</button>${Array.from({length:s.days},(_,i)=>`<button class="${selectedDay===i+1?'active':''}" onclick="chooseDay(${i+1})">${dayLabel(i+1)}</button>`).join('')}</div>${selectedDay?`<div class="dayArrows"><button ${selectedDay===1?'disabled':''} onclick="chooseDay(${selectedDay-1})">← 上一天</button><strong>${dayLabel(selectedDay)}</strong><button ${selectedDay===s.days?'disabled':''} onclick="chooseDay(${selectedDay+1})">下一天 →</button></div>`:''}</section>`;for(let d=1;d<=s.days;d++){if(selectedDay&&d!==selectedDay)continue;h+=`<section><h3>DAY ${String(d).padStart(2,'0')}</h3>`+s.items.map((x,i)=>x.day!==d?'':`<div class="line" draggable="true" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="drop(${i})"><span>⠿</span><input type="time" value="${esc(x.time)}" onchange="s.items[${i}].time=this.value;save()"><input value="${esc(x.name)}" onchange="s.items[${i}].name=this.value;save()"><a target="_blank" href="${map(x.name)}">地圖</a><button onclick="add('favorites',{name:s.items[${i}].name})">♡</button><button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="del('items',${i})">×</button></div>`).join('')+`<form onsubmit="event.preventDefault();add('items',{day:${d},time:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value})"><input name="t" type="time" value="09:00"><input name="n" placeholder="新增景點" required><button>＋ 新增</button></form><p><a target="_blank" href="https://www.google.com/maps/dir/${s.items.filter(x=>x.day===d).map(x=>encodeURIComponent(x.name)).join('/')}">查看當日交通路線 ↗</a></p></section>`}}else if(tab===tabs[1]){h=`<section><h3>景點地圖</h3><iframe src="https://maps.google.com/maps?q=${encodeURIComponent(s.name)}&output=embed"></iframe>${s.items.map(x=>`<p><a target="_blank" href="${map(x.name)}">DAY ${x.day} · ${esc(x.name)} ↗</a></p>`).join('')}</section>`}else if(tab===tabs[2]){h=`<section><h3>預算與支出</h3><label>總預算 <input type="number" value="${s.budget}" onchange="s.budget=Number(this.value);save()"></label><p>已支出 ${money(s.expenses.reduce((a,b)=>a+Number(b.amount),0))}</p><form onsubmit="event.preventDefault();add('expenses',{name:this.elements.namedItem('n').value,amount:Number(this.elements.namedItem('a').value)})"><input name="n" placeholder="支出項目" required><input name="a" type="number" min="0" placeholder="台幣金額" required><button>記帳</button></form>${s.expenses.map((x,i)=>`<div class="line">${esc(x.name)}　${money(x.amount)} <button onclick="del('expenses',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[3]){h=`<section><h3>航班與住宿紀錄</h3><form onsubmit="event.preventDefault();add('bookings',{type:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value,date:this.elements.namedItem('d').value})"><select name="t"><option>航班</option><option>住宿</option><option>交通</option></select><input name="n" placeholder="班號／飯店／訂位資訊" required><input name="d" type="datetime-local"><button>新增</button></form>${s.bookings.map((x,i)=>`<div class="line">${esc(x.type)} · ${esc(x.name)} · ${esc(x.date)} <button onclick="del('bookings',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[4]||tab===tabs[5]){let k=tab===tabs[4]?'packing':'favorites';h=`<section><h3>${tab}</h3><form onsubmit="event.preventDefault();add('${k}',{name:this.elements.namedItem('n').value,done:false})"><input name="n" required placeholder="新增項目"><button>新增</button></form>${s[k].map((x,i)=>`<div class="line">${k==='packing'?`<input style="flex:0;min-width:20px" type="checkbox" ${x.done?'checked':''} onchange="s.packing[${i}].done=this.checked;save()">`:''}${esc(x.name)} <button onclick="del('${k}',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[6]){h=`<section><h3>即時天氣</h3><button onclick="weather()">更新天氣</button><input id="weatherCity" value="${esc(s.name)}" placeholder="城市名稱"><p id="weatherResult">尚未查詢</p></section><section><h3>匯率換算</h3><input id="amount" type="number" value="1000"><select id="currency"><option>JPY</option><option>USD</option><option>EUR</option><option>KRW</option></select><button onclick="fx()">換算台幣</button><p id="fxResult">使用網路匯率資料</p></section>`}else if(tab==='小嵐助手'){h=`<section><h3>✦ 小嵐 · 行程檢查</h3><p>本機規則助手，尚未串接生成式 AI。</p><button onclick="audit()">檢查行程</button> <button onclick="sortTimes()">依時間排序</button><div id="auditResult"></div></section>`}else if(tab==='旅伴分帳'){h=`<section><h3>平均分帳試算</h3><p>以所有已記帳支出平均分攤，不含個別代墊結算。</p><label>旅伴人數 <input id="people" type="number" min="1" value="${s.people||2}" onchange="s.people=Math.max(1,Number(this.value)||1);render()"></label><p>每人應分攤：${money(Math.round(s.expenses.reduce((a,b)=>a+Number(b.amount),0)/(s.people||2)))}</p></section>`}else if(tab==='旅行日記'){h=`<section><h3>旅途回憶</h3><textarea style="width:100%;min-height:220px;font:inherit;background:var(--card);color:inherit" onchange="s.journal=this.value;save()" placeholder="記錄旅途中的故事…">${esc(s.journal||'')}</textarea></section>`}else{h=`<section><h3>分享與備份</h3><p>匯出 JSON 讓旅伴匯入後編輯；此版本不支援多人即時同步。</p><button onclick="download()">匯出行程檔</button> <input type="file" accept=".json" onchange="load(this.files[0])"><p><button onclick="printAll()">列印／儲存 PDF</button></p><button onclick="share()">複製文字行程</button><p id="status"></p></section>`}$('view').innerHTML=h}function suggest(){if(confirm('將高雄三日建議景點加入現有行程？')){for(let x of fresh().items)if(x.day<=s.days&&!s.items.some(y=>y.name===x.name))s.items.push(x);render()}}async function weather(){let out=$('weatherResult');out.textContent='查詢中…';try{let city=$('weatherCity').value.trim();let g=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(city));let loc=(await g.json()).results?.[0];if(!loc)throw Error('找不到城市');let r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc.latitude+'&longitude='+loc.longitude+'&current=temperature_2m,relative_humidity_2m,precipitation&timezone=auto');if(!r.ok)throw Error('服務無法連線');let x=(await r.json()).current;out.textContent=`${loc.name}｜${x.time}｜${x.temperature_2m}°C｜濕度 ${x.relative_humidity_2m}%｜降水 ${x.precipitation} mm`}catch(e){out.textContent='查詢失敗：'+e.message+'。請確認城市名稱及網路。'}}async function fx(){$('fxResult').textContent='查詢中…';try{let c=$('currency').value,r=await fetch('https://open.er-api.com/v6/latest/'+c),x=await r.json();if(!x.rates?.TWD)throw 0;$('fxResult').textContent=money((Number($('amount').value)*x.rates.TWD).toFixed(2))+'｜資料時間 '+x.time_last_update_utc}catch{$('fxResult').textContent='匯率服務暫時無法使用'}}function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='travel.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}async function load(f){try{let x=JSON.parse(await f.text());if(!Array.isArray(x.items)||!Array.isArray(x.expenses)||!Array.isArray(x.bookings)||!Array.isArray(x.packing)||!Array.isArray(x.favorites)||!Number.isInteger(x.days)||x.days<1||x.days>30)throw 0;if(confirm('以匯入資料取代目前行程？')){s=x;init();render()}}catch{alert('無效的行程檔')}}function printAll(){selectedDay=0;change(tabs[0]);requestAnimationFrame(()=>window.print())}async function share(){let t=s.name+' '+s.days+'天\n'+s.items.map(x=>`DAY ${x.day} ${x.time} ${x.name}`).join('\n');try{await navigator.clipboard.writeText(t);$('status').textContent='已複製'}catch{$('status').textContent=t}}function refreshTrips(){$('trips').innerHTML=trips.map((x,i)=>`<option value="${i}" ${i===active?'selected':''}>${esc(x.name)}</option>`).join('');let today=new Date();today.setHours(0,0,0,0);let start=s.start?new Date(s.start+'T00:00:00'):null;let end=start?new Date(start):null;if(end)end.setDate(end.getDate()+s.days);$('mode').textContent=!start?'行前模式':today<start?'行前模式':today<end?'旅行模式':'回憶模式'}function switchTrip(i){selectedDay=1;active=Number(i);s=trips[active];init();render()}function newTrip(){$('newTripForm').hidden=false;$('newName').focus()}function createTrip(){let name=$('newName').value.trim();if(!name){$('newName').focus();return}let x=fresh();x.name=name;x.days=Math.max(1,Math.min(30,Math.floor(Number($('newDays').value)||3)));x.items=[];trips.push(x);$('newTripForm').hidden=true;$('newName').value='';switchTrip(trips.length-1)}function cloneTrip(){let x=JSON.parse(JSON.stringify(s));x.name+='（副本）';trips.push(x);switchTrip(trips.length-1)}function removeTrip(){if(trips.length<2)return alert('至少保留一趟旅程');if(confirm('確定刪除目前旅程？')){trips.splice(active,1);switchTrip(Math.max(0,active-1))}}function audit(){let notes=[];for(let d=1;d<=s.days;d++){let a=s.items.filter(x=>x.day===d);if(!a.length)notes.push('DAY '+d+' 尚未安排行程');if(a.length>6)notes.push('DAY '+d+' 景點較多，建議預留休息時間');if(new Set(a.map(x=>x.time)).size<a.length)notes.push('DAY '+d+' 有重複時間');}if(s.expenses.reduce((a,b)=>a+Number(b.amount),0)>s.budget)notes.push('已超出預算');$('auditResult').innerHTML=(notes.length?notes:['未發現基本排程衝突；營業時間與交通仍需確認。']).map(x=>'<p>'+esc(x)+'</p>').join('')}function sortTimes(){s.items.sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));render()}function init(){$('start').value=s.start||'';$('trip').textContent=s.name;$('days').value=s.days}$('trip').oninput=()=>{s.name=$('trip').textContent;save()};$('days').onchange=()=>{let n=Math.max(1,Math.min(30,Number($('days').value)||1));if(s.items.some(x=>x.day>n)&&!confirm('縮短天數將刪除超出天數的景點，確定？')){$('days').value=s.days;return}s.days=n;s.items=s.items.filter(x=>x.day<=n);render()};try{if(localStorage.travelDark==='1')document.body.classList.add('dark')}catch{};init();render();$("runtime").textContent="互動功能已啟動。";</script>
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旅途 Travel Planner V2.2</title><style>*{box-sizing:border-box}body{margin:0;background:#f5f4ef;color:#283b32;font:15px system-ui;--card:#fff;--line:#dedfd7}body.dark{background:#18231f;color:#e5ece5;--card:#26352e;--line:#43544b}header,main{max-width:1100px;margin:auto;padding:24px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:32px;margin:8px 0}small{opacity:.7}button,input,select{font:inherit;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--card);color:inherit}button{cursor:pointer}button.primary,.active{background:#52745e;color:white}nav{display:flex;gap:8px;overflow:auto;padding:12px 0}nav button{white-space:nowrap}.hero{background:#dce6d9;color:#283b32;padding:30px;border-radius:20px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}.card,section{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;margin-bottom:12px}.cards strong{display:block;font-size:25px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}.line input{min-width:80px;flex:1}.line a{color:inherit}.muted{opacity:.7}a{color:#52745e}form{display:flex;flex-wrap:wrap;gap:8px}iframe{width:100%;height:360px;border:0;border-radius:12px} @media(max-width:600px){header,main{padding:14px}.cards{gap:6px}.card{padding:10px}.cards strong{font-size:19px}.hero{padding:20px}}@media print{nav,button,form,header{display:none!important}body{background:white;color:black}section{break-inside:avoid}}input,select,textarea{max-width:100%}button{min-height:44px;touch-action:manipulation}form{margin-top:12px}#storageStatus{font-size:13px} @media(max-width:600px){form input:not([type=time]){flex:1;min-width:0;width:100%}.line input{max-width:100%}} @media print{body.dark{--card:white;--line:#ddd;color:black;background:white}input{color:black;border:0}a{color:black}} /* Dark mode hero controls */ body.dark .hero input{color:#e5ece5;background:#26352e;border-color:#62766a;color-scheme:dark;-webkit-text-fill-color:#e5ece5;opacity:1} body.dark .hero input::-webkit-date-and-time-value{color:#e5ece5;-webkit-text-fill-color:#e5ece5} @media print{body.dark .hero input{color:#283b32;background:white;color-scheme:light;-webkit-text-fill-color:#283b32}body.dark .hero input::-webkit-date-and-time-value{color:#283b32;-webkit-text-fill-color:#283b32}}.dayTabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}.dayTabs button{white-space:nowrap;flex-shrink:0}.dayArrows{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:8px}.dayArrows button:disabled{opacity:.4;cursor:default}@media print{.dayPicker{display:none!important}}[hidden]{display:none!important}.entry{max-width:440px;margin:5vh auto;padding:24px}.entry input{width:100%}.entry .line{border:0}.tripGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.tripTile{text-align:left;padding:20px;min-height:110px}.tripTile strong{display:block;font-size:20px;margin-bottom:8px}.screenNav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}@media print{#entry,#homeScreen,#screenNav,#memberPanel{display:none!important}}summary,button,section{overflow-wrap:anywhere}summary{padding:12px 0;cursor:pointer}
+input,select,textarea{font-size:16px;min-width:0;max-width:100%}
+button{min-height:44px}body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+@media(max-width:480px){.line>*{max-width:100%}.line{flex-wrap:wrap}header{flex-wrap:wrap}section{min-width:0}}
+@media screen{
+  :root{color-scheme:light}
+  :root[data-theme=dark]{color-scheme:dark;background:#18231f}
+  body.dark a,body.dark a:visited{color:#a7eacf;text-decoration:underline;text-underline-offset:3px}
+  body.dark .hero{background:#26352e;color:#e5ece5}
+}
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+.mapDays{display:flex;overflow:auto;gap:6px;padding-bottom:6px}
+.mapDays button{flex:none}.mapDays [aria-pressed=true]{background:#35614b;color:white}
+.atlas{height:clamp(310px,52svh,560px);min-height:310px;border-radius:14px;isolation:isolate}
+.stopRow{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.stopRow button:first-child{width:100%;text-align:left}
+.stopRow a{margin-right:auto}.stopList{margin:12px 0}
+#routeMap .atlas a,#routeMap .atlas a:visited{color:#164563}
+#routeMap .leaflet-popup-content{color:#213b31;overflow-wrap:anywhere;font-size:15px}
+#routeMap .leaflet-popup-close-button{min-height:24px}
+.tripPin span{display:grid;place-items:center;color:white;font:bold 15px system-ui;width:32px;height:32px;border:2px solid white;border-radius:50%;box-shadow:0 2px 6px #0007}
+</style><header><b>◉ 旅途 / TRAVEL PLANNER</b><button onclick="toggleTheme()">◐ 深色模式</button></header><main hidden><div id="screenNav" class="screenNav" hidden><button id="goHome">我的旅程</button><button id="goMember">會員中心</button></div><section id="homeScreen" hidden><h1>我的旅程</h1><p id="homeIdentity"></p><div id="tripGrid" class="tripGrid"></div><div class="line"><input id="homeName" placeholder="新旅程名稱"><button id="homeCreate">＋ 建立旅程</button></div></section><div id="editorScreen"><p id="runtime" role="status" style="padding:12px;border:1px solid #b8a67c;border-radius:9px">互動功能尚未啟動。如果此訊息一直存在，請使用 HTTPS 網址在 Safari 開啟，而非檔案預覽。</p><section><small>MY TRIPS · 我的旅程</small><div class="line"><select id="trips" onchange="switchTrip(this.value)"></select><button onclick="newTrip()">＋ 新旅程</button><button onclick="cloneTrip()">複製</button><button onclick="removeTrip()">刪除</button></div><small>本機工作區 · 尚未連接雲端</small><p id="storageStatus" role="status"></p><div id="newTripForm" hidden><label>旅程名稱 <input id="newName" placeholder="例如：京都"></label> <label>天數 <input id="newDays" type="number" min="1" max="30" value="3"></label> <button onclick="createTrip()">建立</button> <button onclick="$('newTripForm').hidden=true">取消</button></div></section><div class="hero"><small>MY JOURNEY · V2.2</small><h1 contenteditable id="trip">高雄</h1><span>自由行旅行手帳</span><p><label>出發日期 <input id="start" type="date" onchange="s.start=this.value;render()"></label> <span id="mode"></span></p>　<label>天數 <input id="days" type="number" min="1" max="30" style="width:75px"></label></div><div class="cards"><div class="card"><small>旅行天數</small><strong id="dc"></strong></div><div class="card"><small>景點數量</small><strong id="pc"></strong></div><div class="card"><small>剩餘預算</small><strong id="bc"></strong></div></div><nav id="nav"></nav><div id="view"></div></div></main><script src="map.js"></script><script>
+window.addEventListener("error",function(e){document.getElementById("runtime").textContent="程式錯誤："+e.message});
+const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','西子灣'],['09:00','蓮池潭'],['13:00','高雄市立美術館'],['18:00','瑞豐夜市'],['09:00','衛武營國家藝術文化中心'],['14:00','旗津'],['18:00','愛河']];const fresh=()=>({name:'高雄',days:3,budget:10000,items:seed.map((x,i)=>({day:Math.floor(i/3)+1,time:x[0],name:x[1]})),expenses:[],bookings:[],packing:[{name:'身分證',done:false},{name:'行動電源',done:false}],favorites:[]});let s;try{s=JSON.parse(localStorage.travelPlanner)||fresh()}catch{s=fresh()}let trips;try{trips=JSON.parse(localStorage.travelTripsV2)}catch{};if(!Array.isArray(trips)||!trips.length||!trips.every(x=>x&&['items','expenses','bookings','packing','favorites'].every(k=>Array.isArray(x[k])&&x[k].every(Boolean))))trips=[s&&Array.isArray(s.items)&&Array.isArray(s.expenses)?s:fresh()];let active=0;try{active=Math.min(trips.length-1,Math.max(0,Number(localStorage.travelActive)||0))}catch{};if(!Number.isInteger(active))active=0;s=trips[active];let tab='每日行程';let selectedDay=1;function chooseDay(d){selectedDay=d;render()}function dayLabel(d){if(!s.start)return 'DAY '+d;const x=new Date(s.start+'T00:00:00');if(!Number.isFinite(x.getTime()))return 'DAY '+d;x.setDate(x.getDate()+d-1);return 'DAY '+d+' · '+(x.getMonth()+1)+'/'+x.getDate()}const tabs=['每日行程','景點地圖','預算記帳','航班住宿','行李清單','景點收藏','天氣匯率','分享匯出','小嵐助手','旅伴分帳','旅行日記'];const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),map=x=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(x),money=x=>'NT$'+Number(x).toLocaleString();function save(){trips[active]=s;try{$('storageStatus').textContent="已儲存至此瀏覽器"}catch{$('storageStatus').textContent="無法本機儲存，請使用分享匯出備份。"};refreshTrips();$('dc').textContent=s.days;$('pc').textContent=s.items.length;$('bc').textContent=money(s.budget-s.expenses.reduce((a,b)=>a+Number(b.amount),0))}function change(t){tab=t;render()}function del(k,i){s[k].splice(i,1);render()}function move(i,d){let ids=s.items.map((x,j)=>x.day===s.items[i].day?j:-1).filter(j=>j>=0),j=ids[ids.indexOf(i)+d];if(j!==undefined){[s.items[i],s.items[j]]=[s.items[j],s.items[i]];render()}}let drag;function drop(i){if(drag===undefined)return;let x=s.items.splice(drag,1)[0];x.day=s.items[Math.min(i,s.items.length-1)]?.day||x.day;s.items.splice(i,0,x);render()}function add(k,o){if(typeof o.name==='string'){o.name=o.name.trim();if(!o.name)return}if(k==='expenses'&&(!Number.isFinite(o.amount)||o.amount<0))return;s[k].push(o);render()}function render(){if(typeof itineraryMap!=='undefined')itineraryMap.close();save();$('nav').innerHTML=tabs.map(t=>`<button class="${t===tab?'active':''}" onclick="change('${t}')">${t}</button>`).join('');let h='';if(tab===tabs[0]){h='<section><button class="primary" onclick="suggest()">✦ 自動行程建議</button> <small>內建高雄範本，非生成式 AI</small></section>';selectedDay=Math.min(selectedDay,s.days);h+=`<section class="dayPicker"><div class="dayTabs"><button class="${selectedDay===0?'active':''}" onclick="chooseDay(0)">全部</button>${Array.from({length:s.days},(_,i)=>`<button class="${selectedDay===i+1?'active':''}" onclick="chooseDay(${i+1})">${dayLabel(i+1)}</button>`).join('')}</div>${selectedDay?`<div class="dayArrows"><button ${selectedDay===1?'disabled':''} onclick="chooseDay(${selectedDay-1})">← 上一天</button><strong>${dayLabel(selectedDay)}</strong><button ${selectedDay===s.days?'disabled':''} onclick="chooseDay(${selectedDay+1})">下一天 →</button></div>`:''}</section>`;for(let d=1;d<=s.days;d++){if(selectedDay&&d!==selectedDay)continue;h+=`<section><h3>DAY ${String(d).padStart(2,'0')}</h3>`+s.items.map((x,i)=>x.day!==d?'':`<div class="line" draggable="true" ondragstart="drag=${i}" ondragover="event.preventDefault()" ondrop="drop(${i})"><span>⠿</span><input type="time" value="${esc(x.time)}" onchange="s.items[${i}].time=this.value;save()"><input value="${esc(x.name)}" onchange="s.items[${i}].name=this.value;save()"><a target="_blank" href="${map(x.name)}">地圖</a><button onclick="add('favorites',{name:s.items[${i}].name})">♡</button><button onclick="move(${i},-1)">↑</button><button onclick="move(${i},1)">↓</button><button onclick="del('items',${i})">×</button></div>`).join('')+`<form onsubmit="event.preventDefault();add('items',{day:${d},time:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value})"><input name="t" type="time" value="09:00"><input name="n" placeholder="新增景點" required><button>＋ 新增</button></form><p><a target="_blank" href="https://www.google.com/maps/dir/${s.items.filter(x=>x.day===d).map(x=>encodeURIComponent(x.name)).join('/')}">查看當日交通路線 ↗</a></p></section>`}}else if(tab===tabs[1]){h='<section id="routeMap"></section>'}else if(tab===tabs[2]){h=`<section><h3>預算與支出</h3><label>總預算 <input type="number" value="${esc(s.budget)}" onchange="s.budget=Number(this.value);save()"></label><p>已支出 ${money(s.expenses.reduce((a,b)=>a+Number(b.amount),0))}</p><form onsubmit="event.preventDefault();add('expenses',{name:this.elements.namedItem('n').value,amount:Number(this.elements.namedItem('a').value)})"><input name="n" placeholder="支出項目" required><input name="a" type="number" min="0" placeholder="台幣金額" required><button>記帳</button></form>${s.expenses.map((x,i)=>`<div class="line">${esc(x.name)}　${money(x.amount)} <button onclick="del('expenses',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[3]){h=`<section><h3>航班與住宿紀錄</h3><form onsubmit="event.preventDefault();add('bookings',{type:this.elements.namedItem('t').value,name:this.elements.namedItem('n').value,date:this.elements.namedItem('d').value})"><select name="t"><option>航班</option><option>住宿</option><option>交通</option></select><input name="n" placeholder="班號／飯店／訂位資訊" required><input name="d" type="datetime-local"><button>新增</button></form>${s.bookings.map((x,i)=>`<div class="line">${esc(x.type)} · ${esc(x.name)} · ${esc(x.date)} <button onclick="del('bookings',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[4]||tab===tabs[5]){let k=tab===tabs[4]?'packing':'favorites';h=`<section><h3>${tab}</h3><form onsubmit="event.preventDefault();add('${k}',{name:this.elements.namedItem('n').value,done:false})"><input name="n" required placeholder="新增項目"><button>新增</button></form>${s[k].map((x,i)=>`<div class="line">${k==='packing'?`<input style="flex:0;min-width:20px" type="checkbox" ${x.done?'checked':''} onchange="s.packing[${i}].done=this.checked;save()">`:''}${esc(x.name)} <button onclick="del('${k}',${i})">刪除</button></div>`).join('')}</section>`}else if(tab===tabs[6]){h=`<section><h3>即時天氣</h3><button onclick="weather()">更新天氣</button><input id="weatherCity" value="${esc(s.name)}" placeholder="城市名稱"><p id="weatherResult">尚未查詢</p></section><section><h3>匯率換算</h3><input id="amount" type="number" value="1000"><select id="currency"><option>JPY</option><option>USD</option><option>EUR</option><option>KRW</option></select><button onclick="fx()">換算台幣</button><p id="fxResult">使用網路匯率資料</p></section>`}else if(tab==='小嵐助手'){h=`<section><h3>✦ 小嵐 · 行程檢查</h3><p>本機規則助手，尚未串接生成式 AI。</p><button onclick="audit()">檢查行程</button> <button onclick="sortTimes()">依時間排序</button><div id="auditResult"></div></section>`}else if(tab==='旅伴分帳'){h=`<section><h3>平均分帳試算</h3><p>以所有已記帳支出平均分攤，不含個別代墊結算。</p><label>旅伴人數 <input id="people" type="number" min="1" value="${esc(s.people||2)}" onchange="s.people=Math.max(1,Number(this.value)||1);render()"></label><p>每人應分攤：${money(Math.round(s.expenses.reduce((a,b)=>a+Number(b.amount),0)/(s.people||2)))}</p></section>`}else if(tab==='旅行日記'){h=`<section><h3>旅途回憶</h3><textarea style="width:100%;min-height:220px;font:inherit;background:var(--card);color:inherit" onchange="s.journal=this.value;save()" placeholder="記錄旅途中的故事…">${esc(s.journal||'')}</textarea></section>`}else{h=`<section><h3>分享與備份</h3><p>匯出 JSON 讓旅伴匯入後編輯；此版本不支援多人即時同步。</p><button onclick="download()">匯出行程檔</button> <input type="file" accept=".json" onchange="load(this.files[0])"><p><button onclick="printAll()">列印／儲存 PDF</button></p><button onclick="share()">複製文字行程</button><p id="status"></p></section>`}$('view').innerHTML=h;if(tab===tabs[1]){
+  if(typeof itineraryMap==='undefined')$('routeMap').textContent='地圖元件載入失敗，請重新整理'
+  else itineraryMap.mount($('routeMap'),s,save)
+}}function suggest(){if(confirm('將高雄三日建議景點加入現有行程？')){for(let x of fresh().items)if(x.day<=s.days&&!s.items.some(y=>y.name===x.name))s.items.push(x);render()}}async function weather(){let out=$('weatherResult');out.textContent='查詢中…';try{let city=$('weatherCity').value.trim();let g=await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name='+encodeURIComponent(city));let loc=(await g.json()).results?.[0];if(!loc)throw Error('找不到城市');let r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+loc.latitude+'&longitude='+loc.longitude+'&current=temperature_2m,relative_humidity_2m,precipitation&timezone=auto');if(!r.ok)throw Error('服務無法連線');let x=(await r.json()).current;out.textContent=`${loc.name}｜${x.time}｜${x.temperature_2m}°C｜濕度 ${x.relative_humidity_2m}%｜降水 ${x.precipitation} mm`}catch(e){out.textContent='查詢失敗：'+e.message+'。請確認城市名稱及網路。'}}async function fx(){$('fxResult').textContent='查詢中…';try{let c=$('currency').value,r=await fetch('https://open.er-api.com/v6/latest/'+c),x=await r.json();if(!x.rates?.TWD)throw 0;$('fxResult').textContent=money((Number($('amount').value)*x.rates.TWD).toFixed(2))+'｜資料時間 '+x.time_last_update_utc}catch{$('fxResult').textContent='匯率服務暫時無法使用'}}function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='travel.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}function load(f){return window.importTrip(f)}function printAll(){selectedDay=0;change(tabs[0]);requestAnimationFrame(()=>window.print())}async function share(){let t=s.name+' '+s.days+'天\n'+s.items.map(x=>`DAY ${x.day} ${x.time} ${x.name}`).join('\n');try{await navigator.clipboard.writeText(t);$('status').textContent='已複製'}catch{$('status').textContent=t}}function refreshTrips(){$('trips').innerHTML=trips.map((x,i)=>`<option value="${i}" ${i===active?'selected':''}>${esc(x.name)}</option>`).join('');let today=new Date();today.setHours(0,0,0,0);let start=s.start?new Date(s.start+'T00:00:00'):null;let end=start?new Date(start):null;if(end)end.setDate(end.getDate()+s.days);$('mode').textContent=!start?'行前模式':today<start?'行前模式':today<end?'旅行模式':'回憶模式'}function switchTrip(i){selectedDay=1;active=Number(i);s=trips[active];init();render()}function newTrip(){$('newTripForm').hidden=false;$('newName').focus()}function createTrip(){let name=$('newName').value.trim();if(trips.some(t=>t.name===name)&&!confirm('已有同名旅程，仍要建立？'))return;if(!name){$('newName').focus();return}let x=fresh();x.name=name;x.days=Math.max(1,Math.min(30,Math.floor(Number($('newDays').value)||3)));x.items=[];trips.push(x);$('newTripForm').hidden=true;$('newName').value='';switchTrip(trips.length-1)}function cloneTrip(){let x=JSON.parse(JSON.stringify(s));x.name+='（副本）';trips.push(x);switchTrip(trips.length-1)}function removeTrip(){if(trips.length<2)return alert('至少保留一趟旅程');if(confirm('確定刪除目前旅程？')){trips.splice(active,1);switchTrip(Math.max(0,active-1))}}function audit(){let notes=[];for(let d=1;d<=s.days;d++){let a=s.items.filter(x=>x.day===d);if(!a.length)notes.push('DAY '+d+' 尚未安排行程');if(a.length>6)notes.push('DAY '+d+' 景點較多，建議預留休息時間');if(new Set(a.map(x=>x.time)).size<a.length)notes.push('DAY '+d+' 有重複時間');}if(s.expenses.reduce((a,b)=>a+Number(b.amount),0)>s.budget)notes.push('已超出預算');$('auditResult').innerHTML=(notes.length?notes:['未發現基本排程衝突；營業時間與交通仍需確認。']).map(x=>'<p>'+esc(x)+'</p>').join('')}function sortTimes(){s.items.sort((a,b)=>a.day-b.day||a.time.localeCompare(b.time));render()}function init(){$('start').value=s.start||'';$('trip').textContent=s.name;$('days').value=s.days}$('trip').oninput=()=>{s.name=$('trip').textContent;save()};$('days').onchange=()=>{let n=Math.max(1,Math.min(30,Math.floor(Number($('days').value)||1)));if(s.items.some(x=>x.day>n)&&!confirm('縮短天數將刪除超出天數的景點，確定？')){$('days').value=s.days;return}s.days=n;s.items=s.items.filter(x=>x.day<=n);render()};
+const systemTheme=matchMedia('(prefers-color-scheme: dark)')
+let preference
+try{preference=localStorage.travelDark}catch{}
+function applyTheme(){
+  const dark=preference==='1'||(preference!=='0'&&systemTheme.matches)
+  document.body.classList.toggle('dark',dark)
+  document.documentElement.dataset.theme=dark?'dark':'light'
+}
+function toggleTheme(){
+  preference=document.body.classList.contains('dark')?'0':'1'
+  try{localStorage.travelDark=preference}catch{}
+  applyTheme()
+}
+applyTheme()
+if(systemTheme.addEventListener)systemTheme.addEventListener('change',applyTheme)
+else systemTheme.addListener(applyTheme)
+;init();render();$("runtime").textContent="互動功能已啟動。";</script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1"></script>
 <script>
 (() => {
   const panel = document.createElement('section');
   panel.innerHTML = `
-    <small>CLOUD EDITION · V2.1 BETA</small>
+    <small>CLOUD EDITION · V2.2 BETA</small>
     <h3>☁ 會員與雲端旅程</h3>
     <p id="cloudStatus">尚未登入</p>
     <div class="line">
@@ -30,34 +71,328 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     共用裝置上的本機資料不會因登出而清除。</small>
   `;
 
-  document.querySelector('main').prepend(panel);
+  const entry=document.createElement('section');entry.id='entry';entry.className='entry';entry.innerHTML='<small>TRAVEL PLANNER · V2.2</small><h1>旅途</h1><p>每一段旅程，都是故事。</p><h2>歡迎回來</h2><div id="entryFields"></div><p id="entryStatus" role="status">正在確認登入狀態…</p><button id="guestEnter">以訪客身分繼續</button><p><small>訪客資料保留在此瀏覽器。會員與訪客使用不同本機工作區；舊旅程保留於訪客模式。測試版仍請勿輸入私人資料。</small></p>';
+  document.querySelector('main').before(entry);
+  panel.id='memberPanel';panel.hidden=true;document.querySelector('main').append(panel);
+  const fields=entry.querySelector('#entryFields');
+  fields.append(panel.querySelector('#cloudEmail').parentElement);
+  const authButtons=panel.querySelector('#cloudLogin').parentElement;
+  fields.append(authButtons);panel.append(fields.querySelector('#cloudLogout'));
+  document.querySelector('main').hidden=true;
+  let guest=false, recovery=false;
+  let account=null,busy=false
+  let scope='guest', epoch=0, saved, damaged=false
+  const pending=new Map()
+  function scopedKey(k){return scope==='guest'?k:'travelMember:'+scope+':'+k}
+  const workspace=()=>structuredClone({kind:'workspace-v2.2',trips,active})
+  function ordered(x){
+    if(Array.isArray(x))return x.map(ordered)
+    if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,ordered(x[k])]))
+    return x
+  }
+  const same=(a,b)=>JSON.stringify(ordered(a))===JSON.stringify(ordered(b))
+  function validTrip(v){
+    return typeof v?.name==='string'&&Number.isInteger(v.days)&&v.days>=1&&v.days<=30&&
+      ['items','expenses','bookings','packing','favorites'].every(k=>Array.isArray(v[k])&&v[k].every(x=>x&&typeof x==='object'))&&
+      v.items.every(x=>Number.isInteger(x.day)&&typeof x.time==='string')
+  }
+  function validWorkspace(v){
+    return v?.kind==='workspace-v2.2'&&Array.isArray(v.trips)&&v.trips.every(validTrip)&&Number.isInteger(v.active)&&!!v.trips[v.active]
+  }
+  function stored(){
+    return !damaged&&!pending.has(scope)&&localStorage.getItem(scopedKey('travelTripsV2'))===saved
+  }
+  function markDirty(){
+    // Invalidate the clean checkpoint BEFORE writing trips. A failed write
+    // may leave a conservative dirty flag, never a false clean checkpoint.
+    if(account===scope){
+      const k='travelSyncRevision:'+scope
+      const meta=JSON.parse(localStorage.getItem(k))||{}
+      if(meta.clean)localStorage.setItem(k,JSON.stringify({...meta,clean:false}))
+    }
+  }
+  save=function(){
+    trips[active]=s
+    const key=scopedKey('travelTripsV2')
+    try{
+      if(damaged||localStorage.getItem(key)!==saved)throw Error()
+      const raw=JSON.stringify(trips)
+      if(raw!==saved){
+        markDirty()
+        localStorage.setItem(key,raw)
+      }
+      saved=raw
+      localStorage.setItem(scopedKey('travelActive'),String(active))
+      pending.delete(scope)
+      $('storageStatus').textContent='已儲存至目前工作區'
+    }catch{
+      pending.set(scope,workspace())
+      $('storageStatus').textContent='儲存失敗或其他分頁已修改，請立即匯出，勿關閉頁面'
+    }
+    refreshTrips()
+    $('dc').textContent=s.days
+    $('pc').textContent=s.items.length
+    $('bc').textContent=money(s.budget-s.expenses.reduce((a,b)=>a+Number(b.amount),0))
+  }
+  window.addEventListener('beforeunload',e=>{if(pending.size){e.preventDefault();e.returnValue=true}})
+  function changeScope(next){
+    if(scope===next)return
+    scope=next
+    damaged=false
+    let loaded
+    try{
+      saved=localStorage.getItem(scopedKey('travelTripsV2'))
+      loaded=JSON.parse(saved)
+      if(saved!==null&&(!Array.isArray(loaded)||!loaded.length||!loaded.every(validTrip)))throw Error()
+      active=Number(localStorage.getItem(scopedKey('travelActive')))
+    }catch{damaged=true;loaded=null}
+    trips=loaded||[{...fresh(),name:'新旅程',items:[]}]
+    if(!Number.isInteger(active)||!trips[active])active=0
+    if(pending.has(scope))({trips,active}=structuredClone(pending.get(scope)))
+    s=trips[active]
+    $('tripGrid').replaceChildren();listBackups()
+    $('homeName').value=$('newName').value=''
+    $('newDays').value=3
+    $('newTripForm').hidden=true
+    tab=tabs[0];drag=undefined;selectedDay=1
+    init();render()
+  }
+  try{saved=localStorage.getItem('travelTripsV2')}catch{damaged=true}
+  try{if(saved!==null&&!same(JSON.parse(saved),trips))damaged=true}catch{damaged=true}
+  save()
+  const backups=document.createElement('section')
+  backups.innerHTML=`<h3>本機備份</h3>
+    <button id="makeBackup">建立備份</button>
+    <button id="exportLocal">匯出目前資料</button>
+    <p id="backupMsg" role="status"></p><div id="copies"></div>`
+  $('homeScreen').append(backups)
+  const prefix=()=> 'travelBeforeRestore:'+scope+':'
+  function exportFile(value){
+    const a=document.createElement('a')
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'}))
+    a.download='travel-'+Date.now()+'.json'
+    document.body.append(a);a.click();a.remove()
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+  }
+  function backup(){
+    if(!validWorkspace(workspace()))throw Error('請先匯出本機資料')
+    try{
+      localStorage.setItem(prefix()+crypto.randomUUID(),JSON.stringify({time:Date.now(),value:workspace()}))
+    }catch{throw Error('本機空間不足或無法備份，已取消操作')}
+    listBackups()
+  }
+  function replaceWorkspace(value,automatic=false){
+    if(!validWorkspace(value)||!stored())throw Error('無法安全還原，請先匯出')
+    if(!automatic&&!confirm('先備份目前資料，再以以下旅程取代整個工作區？\n'+value.trips.map(t=>t.name).join('、')))return false
+    backup()
+    if(!stored())throw Error('其他分頁已修改，已取消還原')
+    const raw=JSON.stringify(value.trips)
+    markDirty()
+    localStorage.setItem(scopedKey('travelTripsV2'),raw)
+    saved=raw
+    ;({trips,active}=structuredClone(value))
+    tab=tabs[0]
+    switchTrip(active)
+    if(!el('homeScreen').hidden)showScreen('home')
+    return true
+  }
+  function localAction(fn){
+    const owner=scope
+    return ()=>{
+      if(owner!==scope)return
+      try{fn()}catch(e){$('backupMsg').textContent=e.message}
+    }
+  }
+  function listBackups(){
+    const list=$('copies')
+    list.replaceChildren()
+    $('backupMsg').textContent=pending.has(scope)?'儲存失敗，請立即匯出':''
+    try{
+      const entries=[]
+      for(const key of Object.keys(localStorage).filter(k=>k.startsWith(prefix()))){
+        try{
+          const record=JSON.parse(localStorage.getItem(key))
+          const value=record.value||record
+          if(validWorkspace(value))entries.push({value,time:record.time||0})
+        }catch{}
+      }
+      for(const {value,time} of entries.sort((a,b)=>b.time-a.time)){
+        const box=document.createElement('details'), title=document.createElement('summary')
+        title.textContent=(time?new Date(time).toLocaleString('zh-TW'):'舊備份，時間未知')+' · '+value.trips.map(t=>t.name).join('、')
+        box.append(title)
+        const preview=document.createElement('p')
+        preview.textContent=value.trips.map(t=>t.name+' · '+t.days+' 天 · '+t.items.length+' 個行程 · '+t.expenses.length+' 筆支出').join('／')
+        box.append(preview)
+        for(const [label,action] of [['匯出',()=>exportFile(value)],['還原',()=>{
+          if(replaceWorkspace(value)){
+            if(scope!=='guest')$('keepLocal').click()
+            showScreen('home')
+            $('backupMsg').textContent='已還原，原資料已備份。自動同步已停用。'
+          }
+        }]]){
+          const button=document.createElement('button')
+          button.textContent=label;button.onclick=localAction(action);box.append(button)
+        }
+        list.append(box)
+      }
+    }catch{$('backupMsg').textContent='無法讀取本機備份'}
+  }
+  $('makeBackup').onclick=()=>localAction(()=>{backup();$('backupMsg').textContent='已建立備份'})()
+  $('exportLocal').onclick=()=>exportFile(workspace())
+  window.importTrip=async file=>{
+    const owner=scope, before=workspace(),token=epoch
+    try{
+      const value=JSON.parse(await file.text())
+      if(owner!==scope||token!==epoch||!same(before,workspace()))return
+      if(validWorkspace(value)){
+        if(replaceWorkspace(value)&&scope!=='guest')$('keepLocal').click()
+      }else{
+        if(!validTrip(value))throw Error('無效的行程檔')
+        if(trips.some(t=>same(t,value)))throw Error('已有相同旅程')
+        if(!confirm('備份後取代目前行程？'))return
+        backup();s=value;init();render()
+      }
+    }catch(e){alert(e.message)}
+  }
+  function showScreen(name){
+    entry.hidden=name!=='entry';document.querySelector('main').hidden=name==='entry';
+    document.getElementById('screenNav').hidden=name==='entry';
+    document.getElementById('editorScreen').hidden=name!=='editor';
+    document.getElementById('homeScreen').hidden=name!=='home';
+    panel.hidden=name!=='member';
+    if(name==='home' && account && recovery) return showScreen('member')
+    if(name==='home'){listBackups()
+      document.getElementById('homeIdentity').textContent=guest?'訪客 · 本機工作區':'會員 · 個人本機工作區';
+      const grid=document.getElementById('tripGrid');grid.replaceChildren();
+      trips.forEach((t,i)=>{const b=document.createElement('button');b.className='tripTile';const title=document.createElement('strong');title.textContent=t.name;b.append(title,document.createTextNode((t.start||'日期未定')+' · '+t.days+' 天'));b.onclick=()=>{switchTrip(i);showScreen('editor')};grid.append(b)});
+    }
+    window.scrollTo(0,0);
+  }
+  document.getElementById('goHome').onclick=()=>showScreen('home');
+  document.getElementById('goMember').onclick=()=>{if(guest){guest=false;showScreen('entry')}else showScreen('member')};
+  document.getElementById('guestEnter').onclick=()=>{if(account||busy)return;guest=true;showScreen('home')};
+  document.getElementById('homeCreate').onclick=()=>{document.getElementById('newName').value=document.getElementById('homeName').value;if(!document.getElementById('newName').value.trim())return;document.getElementById('newDays').value=3;createTrip();document.getElementById('homeName').value='';showScreen('editor')};
+  showScreen('entry');
   const el = id => document.getElementById(id);
   const status = msg => {
-    el('cloudStatus').textContent = msg;
+    el('cloudStatus').textContent = msg; el('entryStatus').textContent=msg;
   };
 
-  if (!window.supabase) {
+  // Only the SDK exchanges codes and consumes implicit callbacks.
+  const query=new URLSearchParams(location.search)
+  const fragment=new URLSearchParams(location.hash.slice(1))
+  const param=k=>fragment.get(k)||query.get(k)
+  const implicit=fragment.has('access_token')
+  const codeCallback=query.has('code')
+  const authOptions={auth:{flowType:implicit?'implicit':'pkce'}}
+  let callbackError=param('error_code')||param('error')
+  let pendingHash=param('type')==='recovery'&&!implicit&&!codeCallback&&!callbackError
+    ? param('token_hash') : null
+  function cleanCallback(){
+    history.replaceState(history.state,'',location.pathname)
+  }
+  if(callbackError||param('token_hash'))cleanCallback()
+  // BEGIN SUPABASE CLIENT
+  // Vercel 分支預覽限定使用虛擬帳號，連線及憑證均不送往正式專案。
+  const preview=location.hostname.endsWith('.vercel.app') &&
+    location.hostname!=='travel-planner-psi-ashen.vercel.app'
+  function previewClient(){
+    let notify,user
+    // 模擬雲端與本機工作區分開。跨分頁也必須在同一筆交易內比較版本及寫入。
+    function access(id,signal,write){
+      return new Promise((resolve,reject)=>{
+        const open=indexedDB.open('travel-preview-v22',1)
+        open.onupgradeneeded=()=>open.result.createObjectStore('workspaces')
+        open.onerror=()=>reject(open.error)
+        open.onsuccess=()=>{
+          const db=open.result
+          if(signal.aborted||user?.id!==id){
+            db.close()
+            return reject(Error('已取消或帳號已切換'))
+          }
+          const tx=db.transaction('workspaces',write?'readwrite':'readonly')
+          db.close()
+          const store=tx.objectStore('workspaces')
+          let result
+          const cancel=()=>{try{tx.abort()}catch{}}
+          signal.addEventListener('abort',cancel,{once:true})
+          tx.onabort=()=>reject(tx.error||Error('模擬雲端交易已取消'))
+          tx.oncomplete=()=>resolve({data:result})
+          const request=store.get(id)
+          request.onsuccess=()=>{
+            if(signal.aborted||user?.id!==id)return cancel()
+            const row=request.result
+            if(!write){result=row?[row]:[];return}
+            if((row?.revision??0)!==write.expected){result=null;return}
+            result=write.expected+1
+            store.put({revision:result,data:write.data},id)
+          }
+        }
+      })
+    }
+    const change=id=>{
+      user=id?{id,email:id+'@example.invalid'}:null
+      notify(user?'SIGNED_IN':'SIGNED_OUT',user?{user}:null)
+    }
+    fields.hidden=true
+    fields.before('隔離測試版 · 僅使用假資料。模擬雲端僅存於此瀏覽器，重新整理後保留，不跨裝置。')
+    for(const id of ['demo-a','demo-b']){
+      const button=document.createElement('button')
+      button.textContent='測試會員 '+id.slice(-1).toUpperCase()
+      button.onclick=()=>change(id)
+      fields.before(button)
+    }
+    el('cloudRead').parentElement.hidden=true
+    return {
+      auth:{
+        onAuthStateChange(fn){notify=fn;change(null)},
+        async signOut(){change(null);return {}},
+        async getUser(){return {data:{user}}}
+      },
+      from(){
+        return {
+          select(){return this},
+          eq(key,id){this.id=id;return this},
+          limit(){return this},
+          abortSignal(signal){return access(this.id,signal)}
+        }
+      },
+      rpc(name,{p_owner,p_expected,p_data}){
+        return {abortSignal:signal=>access(p_owner,signal,{expected:p_expected,data:p_data})}
+      }
+    }
+  }
+  if (!preview&&!window.supabase) {
     status('雲端元件載入失敗，請重新整理');
     return;
   }
 
-  const db = window.supabase.createClient(
+  const db = preview?previewClient():window.supabase.createClient(
     'https://fkqnhfhlokxhwzwseywt.supabase.co',
-    'sb_publishable_hMrIsLPxyeNfFvQjQ1blPg_1JSjmOQI'
+    'sb_publishable_hMrIsLPxyeNfFvQjQ1blPg_1JSjmOQI', authOptions
   );
 
-  let account = null;
-  let busy = false;
 
+  // END SUPABASE CLIENT
+  // SIGNED_OUT can arrive before signOut() finishes its network request.
+  // Keep the entry actions in sync with the guard that handles their clicks.
+  function setBusy(value) {
+    busy = value
+    entry.setAttribute('aria-busy', String(value))
+    for (const button of entry.querySelectorAll('button')) button.disabled = value
+    el('cloudLogout').disabled = value
+    updateCooldown()
+  }
   const run = fn => async () => {
     if (busy) return;
-    busy = true;
+    const started=account
+    setBusy(true)
     try {
       await fn();
     } catch (e) {
-      status('操作失敗：' + e.message);
+      if(started===account)status('操作失敗：' + e.message);
     } finally {
-      busy = false;
+      setBusy(false)
     }
   };
 
@@ -88,9 +423,14 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
           password
         });
 
-    if (result.error) throw result.error;
+    if(result.error){
+      if(result.error.code==='email_not_confirmed')throw Error('請先到信箱完成電子郵件驗證')
+      if(result.error.code==='invalid_credentials')throw Error('電子郵件或密碼錯誤')
+      throw result.error
+    }
 
     el('cloudPassword').value = '';
+    if(result.data.session && result.data.session.user.id!==account)return
     status(result.data.session
       ? '登入成功'
       : '請查收電子郵件驗證信');
@@ -103,23 +443,28 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     run(() => authenticate(true));
 
   el('cloudLogout').onclick = run(async () => {
-    const { error } = await db.auth.signOut();
-    if (error) throw error;
+    if(pending.has(scope)&&!confirm('尚有未儲存修改，建議取消並先匯出。仍要登出？'))return
+    const { error } = await db.auth.signOut({scope:'local'});
+    if (error) {
+      if (!account) return status('本機已登出，伺服器未確認登出，請檢查網路。')
+      throw error
+    }
+    if (account) return
     el('cloudRecords').replaceChildren();
     status('已登出');
   });
 
   async function currentUser() {
-    const { data, error } = await db.auth.getUser();
-    if (error || !data.user) {
+    const token=epoch; const {data,error}=await db.auth.getUser();
+    if (error || token!==epoch || data.user?.id!==account || !account) {
       throw new Error('請先登入會員');
     }
     return data.user;
   }
 
   el('cloudBackup').onclick = run(async () => {
-    const user = await currentUser();
-    const snapshot = JSON.parse(JSON.stringify(s));
+    const owner=account, token=epoch, snapshot=structuredClone(s); const user=await currentUser();
+    if(owner!==user.id||token!==epoch)return
 
     const { error } = await db.from('trips').insert({
       owner_id: user.id,
@@ -128,21 +473,22 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     });
 
     if (error) throw error;
-    status('雲端備份成功');
+    if(account===user.id&&token===epoch)status('雲端備份成功');
   });
 
   el('cloudRead').onclick = run(async () => {
-    const user = await currentUser();
-
+    const requestEpoch=epoch; const user = await currentUser();
+    if(requestEpoch!==epoch)return;
     const { data, error } = await db
       .from('trips')
       .select('id,name,data,created_at')
       .eq('owner_id', user.id)
+      .neq('name','[V2.2 workspace]')
       .order('created_at', { ascending: false })
       .limit(50);
 
     if (error) throw error;
-    if (account !== user.id) return;
+    if (account !== user.id || epoch!==requestEpoch) return;
 
     const records = el('cloudRecords');
     records.replaceChildren();
@@ -158,25 +504,16 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
 
       button.onclick = run(async () => {
         const current = await currentUser();
-        if (current.id !== user.id) return;
+        if (current.id !== user.id || !button.isConnected) return;
 
         if (!confirm('還原為新旅程？原有資料不會被覆蓋。')) {
           return;
         }
 
         const v = record.data;
-        const fields = [
-          'items', 'expenses', 'bookings',
-          'packing', 'favorites'
-        ];
-
-        if (!v || !Number.isInteger(v.days) ||
-            v.days < 1 || v.days > 30 ||
-            !fields.every(k => Array.isArray(v[k]))) {
-          throw new Error('備份資料格式不符');
-        }
-
-        trips.push(JSON.parse(JSON.stringify(v)));
+        if(!validTrip(v))throw Error('備份格式不符')
+        if(trips.some(t=>same(t,v)))throw Error('已有相同旅程')
+        backup();trips.push(JSON.parse(JSON.stringify(v)));
         switchTrip(trips.length - 1);
         status('已還原為新旅程');
       });
@@ -187,21 +524,318 @@ const seed=[['09:00','駁二藝術特區'],['12:00','鹽埕美食'],['17:00','�
     status('找到 ' + data.length + ' 份雲端備份');
   });
 
-  db.auth.onAuthStateChange((event, session) => {
-    const next = session?.user?.id || null;
-
-    if (account !== next) {
-      el('cloudRecords').replaceChildren();
+  const syncPanel=document.createElement('div')
+  syncPanel.innerHTML=`<hr><h3>智慧同步</h3>
+  <label><input type="checkbox" id="autoSync"> 自動上傳本機修改（未停用時會自動讀取雲端）</label>
+  <p role="status" id="syncStatus">請先登入</p><p id="lastSync"></p>
+  <button id="syncNow">立即同步</button>
+  <button id="rebuild" hidden>以本機資料重建雲端備份</button>
+  <button id="syncRestore">載入雲端</button>
+  <button id="keepLocal">保留本機並停用同步</button>
+  <button id="exportCurrent">匯出本機工作區</button>`
+  panel.append(syncPanel)
+  el('exportCurrent').onclick=()=>exportFile(workspace())
+  const enabled=el('autoSync')
+  const notice=document.createElement('small')
+  el('screenNav').append(notice)
+  const report=msg=>{
+    el('syncStatus').textContent=msg
+    notice.textContent=account?msg:''
+  }
+  const setting=()=> 'travelSyncEnabled:'+account
+  const metaKey=()=> 'travelSyncRevision:'+account
+  const rebuild=el("rebuild")
+  let autoRead=false
+  let base=0, flight, retry, failures=0, blocked=false
+  function invalidate(){
+    rebuild.hidden=true
+    epoch++
+    flight?.abort()
+    flight=null
+    clearTimeout(retry)
+    failures=0
+    blocked=false
+  }
+  function displayTime(time){
+    el('lastSync').textContent='最後同步：'+(time?new Date(time).toLocaleString('zh-TW'):'尚無紀錄')
+  }
+  function resetSync(){
+    invalidate()
+    enabled.checked=false
+    autoRead=false
+    base=0
+    displayTime()
+    report(account?'尚未啟用同步':'請先登入')
+    if(!account || recovery)return
+    try{
+      const meta=JSON.parse(localStorage.getItem(metaKey()))||{}
+      if(localStorage.getItem('travelMember:'+account+':travelTripsV2')!==null&&Number.isSafeInteger(meta.base)&&meta.base>0)base=meta.base
+      displayTime(meta.time)
+      const mode=localStorage.getItem(setting())
+      enabled.checked=mode==='1'
+      autoRead=mode!=='0'
+      if(autoRead)retry=setTimeout(checkCloud,0)
+    }catch{report('無法讀取同步設定，請先匯出本機資料')}
+  }
+  function acknowledge(revision,value){
+    rebuild.hidden=true
+    const clean=same(value.trips,trips)&&stored()
+    base=revision
+    const time=Date.now()
+    displayTime(time)
+    localStorage.setItem(metaKey(),JSON.stringify({base,time,clean}))
+    failures=0
+    blocked=false
+    report(clean?'已同步':'本機有新修改，等待同步')
+  }
+  function conflict(){
+    rebuild.hidden=true
+    blocked=true
+    report('版本衝突，已暫停。請先匯出，再選擇保留本機或載入雲端。')
+  }
+  async function synchronize(restore,recreate=false,background=false){
+    if(!account||account!==scope||recovery)return report('請先完成登入或重設密碼')
+    if(flight)return report('同步進行中')
+    if(!restore&&!recreate&&!rebuild.hidden)return report('找不到先前的雲端備份，已暫停。請保留本機或確認重建。')
+    if(!restore&&!recreate&&(!enabled.checked&&!background||blocked))return report(blocked?'版本衝突，請選擇保留本機或載入雲端':'請先啟用同步')
+    if(!navigator.onLine)return report('離線，請確認本機儲存狀態。啟用自動同步後將於連線時重試。')
+    clearTimeout(retry)
+    const id=account, token=epoch, snapshot=workspace(), expected=base
+    let rowValue
+    const controller=flight=new AbortController()
+    const live=()=>epoch===token&&flight===controller&&!controller.signal.aborted
+    const deadline=setTimeout(()=>controller.abort(),12000)
+    report('同步中…')
+    try{
+      if(!validWorkspace(snapshot)||!stored())throw Error('本機資料異常或另一分頁已更新，請匯出後重新整理')
+      const {data,error}=await db.from('workspace_sync').select('revision,data').eq('owner_id',id).limit(1).abortSignal(controller.signal)
+      if(error)throw error
+      if(!live())return
+      const row=data[0]
+      rowValue=row?.data?.trips
+      if(row&&(!Number.isSafeInteger(row.revision)||row.revision<1||!validWorkspace(row.data)))throw Error('雲端資料格式異常')
+      // Selection is local UI state. It must not cause a write or a conflict.
+      const unchanged=()=>stored()&&same(snapshot.trips,trips)
+      let compare=expected
+      if(!row&&expected>0){
+        blocked=true
+        rebuild.hidden=false
+        if(!recreate)return report('找不到先前的雲端備份，已暫停。原同步時間僅供參考。請匯出、保留本機或確認重建。')
+        if(!stored()||!same(snapshot,workspace()))throw Error('本機資料已更新，請重試')
+        if(!confirm('將先另存本機備份，再以目前全部旅程重建雲端。若雲端已有資料將取消，確定繼續？'))return report('已取消重建，本機資料保留')
+        backup()
+        compare=0
+      }else if(recreate){
+        return conflict()
+      }
+      if(restore){
+        if(!row)throw Error('尚無雲端備份')
+        if(!same(snapshot,workspace()))throw Error('讀取時本機有修改，請重試')
+        if(!replaceWorkspace(row.data))return report('已取消載入')
+        return acknowledge(row.revision,row.data)
+      }
+      // Another tab may have saved since this request started.
+      if(!stored())return conflict()
+      if(row&&row.revision<expected)return conflict()
+      if(row&&same(snapshot.trips,row.data.trips))return acknowledge(row.revision,row.data)
+      const meta=JSON.parse(localStorage.getItem(metaKey()))||{}
+      const empty=!expected&&!meta.base&&same(snapshot.trips,[{...fresh(),name:'新旅程',items:[]}])
+      if(row&&row.revision>expected){
+        // No checkpoint on older installations: require manual resolution
+        // unless the local workspace is exactly the untouched placeholder.
+        if(!empty&&!(expected>0&&meta.base===expected&&meta.clean===true))return conflict()
+        if(!unchanged())return conflict()
+        if(!el('editorScreen').hidden&&document.activeElement?.matches('input,textarea,select,[contenteditable]'))
+          return report('雲端有更新，編輯結束後再檢查')
+        replaceWorkspace(row.data,true)
+        return acknowledge(row.revision,row.data)
+      }
+      // A clean checkpoint cannot legitimately diverge at the same
+      // revision (e.g. a removed and re-created remote workspace).
+      if(row&&meta.clean===true&&meta.base===expected)return conflict()
+      if((row?.revision??0)!==compare)return conflict()
+      if(!unchanged())return
+      if(!enabled.checked&&!recreate)return report(row?'本機有修改，請啟用自動上傳':'尚無雲端備份，可啟用自動上傳')
+      const result=await db.rpc('workspace_compare_swap',{p_owner:id,p_expected:compare,p_data:snapshot}).abortSignal(controller.signal)
+      if(!live())return
+      if(result.error)throw result.error
+      if(result.data!==compare+1||!stored())return conflict()
+      acknowledge(result.data,snapshot)
+    }catch(e){
+      if(epoch===token&&!controller.signal.aborted)report('同步失敗：'+e.message+'。未取代本機資料')
+      if(epoch===token)failures++
+    }finally{
+      clearTimeout(deadline)
+      if(epoch===token){
+        flight=null
+        if(controller.signal.aborted){report('同步逾時，未取代本機資料');failures++}
+        if(autoRead&&!blocked){
+          const changed=!same(snapshot.trips,trips)&&!same(rowValue,trips)
+          if(changed)report('本機有新修改，等待同步')
+          retry=setTimeout(checkCloud,failures?Math.min(60000,2000*2**failures):changed?500:15000)
+        }
+      }
     }
+  }
+  function syncNow(){return synchronize(false)}
+  enabled.onchange=()=>{
+    invalidate()
+    if(!account||recovery||enabled.checked&&!confirm('自動同步全部旅程？版本衝突時將暫停。'))enabled.checked=false
+    autoRead=enabled.checked
+    if(account)try{localStorage.setItem(setting(),enabled.checked?'1':'0')}catch{enabled.checked=false;return report('無法儲存設定')}
+    if(enabled.checked)syncNow()
+    else report('已保留本機並停用同步')
+  }
+  el('keepLocal').onclick=()=>{enabled.checked=false;enabled.onchange()}
+  el('syncNow').onclick=syncNow
+  rebuild.onclick=()=>synchronize(false,true)
+  el('syncRestore').onclick=()=>synchronize(true)
+  function checkCloud(){
+    if(account&&!recovery&&autoRead&&!blocked&&!flight&&!document.hidden)
+      return synchronize(false,false,true)
+  }
+  for(const event of ['online','pageshow','focus'])window.addEventListener(event,checkCloud)
+  document.addEventListener('visibilitychange',checkCloud)
+  const reset=document.createElement('button');reset.textContent='忘記密碼';
+  fields.append(reset)
+  const cooldownKey='travel:v22:recoveryUntil'
+  let until=0, timer
+  try{until=Number(localStorage.getItem(cooldownKey))||0}catch{}
+  function updateCooldown(){
+    clearTimeout(timer)
+    const seconds=Math.ceil((until-Date.now())/1000)
+    reset.disabled=busy||seconds>0
+    reset.textContent=seconds>0?'重新寄送（'+seconds+' 秒）':'忘記密碼'
+    if(seconds>0)timer=setTimeout(updateCooldown,1000)
+  }
+  updateCooldown()
+  window.addEventListener('storage',e=>{
+    if(e.key===cooldownKey){until=Number(e.newValue)||0;updateCooldown()}
+  })
+  const limited=e=>e?.status===429||/^over_.*rate_limit$/.test(e?.code)
+  function cooldown(){
+    until=Date.now()+60000
+    try{localStorage.setItem(cooldownKey,String(until))}catch{}
+    updateCooldown()
+  }
+  const rateMessage='寄信次數已達上限，請勿連續申請。冷卻結束後若仍受限，請稍後再試。'
+  reset.onclick=run(async()=>{
+    if(until>Date.now())return
+    const email=el('cloudEmail').value.trim()
+    if(!email)throw Error('請輸入電子郵件')
+    try{
+      const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+'/'})
+      if(error)throw error
+      cooldown()
+      status('若帳號存在，請查收最新重設密碼信。有驗證碼請在此輸入，否則請用申請時的同一瀏覽器開啟連結一次。')
+    }catch(e){
+      if(limited(e)){cooldown();return status(rateMessage)}
+      status('無法確認寄信結果，請先查看信箱並檢查網路。')
+    }
+  })
 
-    account = next;
+  // Never verify on GET. A scanner opening a custom hash link cannot redeem it.
+  const verify=document.createElement('button')
+  const otp=document.createElement('input')
+  otp.placeholder='信中若有重設驗證碼，請輸入'
+  otp.autocomplete='one-time-code'
+  otp.inputMode='numeric'
+  otp.maxLength=10
+  otp.hidden=!!pendingHash
+  verify.textContent=pendingHash?'確認重設密碼':'驗證重設碼'
+  if(typeof db.auth.verifyOtp==='function')fields.append(otp,verify)
+  const expired='連結或驗證碼已使用或失效。請先查看原分頁是否已開啟新密碼畫面，否則請重新申請。'
+  verify.onclick=run(async()=>{
+    const email=el('cloudEmail').value.trim()
+    const token=otp.value.trim()
+    if(!pendingHash&&(!email||!/^\d{6,10}$/.test(token)))return status('請輸入電子郵件與信中的數字驗證碼')
+    const args=pendingHash?{token_hash:pendingHash}:{email,token}
+    pendingHash=null
+    otp.hidden=false
+    otp.value=''
+    verify.textContent='驗證重設碼'
+    try{
+      const {error}=await db.auth.verifyOtp({...args,type:'recovery'})
+      if(error)throw error
+    }catch(e){
+      status(limited(e)?'驗證次數過多，請稍後再試':e.status>=400&&e.status<500?expired:'驗證未完成，請檢查網路及原分頁。')
+    }
+  })
 
-    status(session
-      ? '已登入：' + session.user.email
-      : '尚未登入');
-  });
+  const recoveryBox=document.createElement('div')
+  panel.prepend(recoveryBox)
+  // UI hint only. Bind it to the SDK session, never to an email or URL flag.
+  // A repeated expired link or reload must not hide an unfinished recovery.
+  const resumeKey='travel:v22:recovering'
+  function recoverySession(session){
+    try{
+      const payload=session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')
+      const id=JSON.parse(atob(payload)).session_id
+      return typeof id==='string'&&id?session.user.id+':'+id:null
+    }catch{return null}
+  }
+  function rememberRecovery(id){
+    try{
+      if(id)localStorage.setItem(resumeKey,id)
+      else localStorage.removeItem(resumeKey)
+    }catch{}
+  }
+  db.auth.onAuthStateChange((event,session)=>{
+    const next=session?.user?.id||null
+    if(event==='SIGNED_OUT')rememberRecovery(null)
+    if(event==='INITIAL_SESSION'&&next){
+      const id=recoverySession(session)
+      try{
+        if(id&&localStorage.getItem(resumeKey)===id){
+          event='PASSWORD_RECOVERY'
+          if(implicit||codeCallback)cleanCallback()
+        }
+      }catch{}
+    }
+    if(event==='PASSWORD_RECOVERY'&&next&&recovery&&account===next)return
+    if(account!==next||event==='PASSWORD_RECOVERY'){
+      account=next
+      recovery=!!next&&event==='PASSWORD_RECOVERY'
+      if(recovery)rememberRecovery(recoverySession(session))
+      guest=false
+      recoveryBox.replaceChildren()
+      el('cloudRecords').replaceChildren()
+      el('cloudEmail').value=el('cloudPassword').value=''
+      resetSync()
+      changeScope(next||'guest')
+      showScreen(recovery?'member':next?'home':'entry')
+      if(next){otp.value='';pendingHash=null;otp.hidden=false;verify.textContent='驗證重設碼'}
+      if(recovery){
+        recoveryBox.innerHTML='<input autocomplete="new-password" type="password" placeholder="新密碼（至少12字元）"><button>更新密碼</button>'
+        const input=recoveryBox.querySelector('input')
+        recoveryBox.querySelector('button').onclick=run(async()=>{
+          if(input.value.length<12)throw Error('密碼至少12字元')
+          const user=await currentUser()
+          if(!recovery||user.id!==next||!input.isConnected)return
+          const {error}=await db.auth.updateUser({password:input.value})
+          if(!input.isConnected)return
+          if(error)throw Error(error.code==='same_password'?'請使用不同於原本的新密碼':error.code==='weak_password'?'密碼強度不足，請增加長度及字元種類':'密碼更新未完成，請確認網路與驗證狀態')
+          recoveryBox.replaceChildren()
+          rememberRecovery(null)
+          recovery=false
+          resetSync()
+          status('密碼已更新')
+          showScreen('home')
+        })
+      }
+    }
+    if(event==='SIGNED_OUT' && busy)return status('正在完成登出…')
+    if(recovery)return status('已驗證，請設定新密碼')
+    if(event==='INITIAL_SESSION'){
+      if(implicit||codeCallback)cleanCallback()
+      if(callbackError)return status(callbackError==='otp_expired'?expired:'驗證未完成，請使用最新郵件或重新申請。')
+      if((implicit||codeCallback)&&!next)return status('無法完成回跳驗證。請使用原瀏覽器及相同預覽網址，或改用信中驗證碼。')
+      if(pendingHash)return status('請確認這是你申請的重設郵件，再按確認重設密碼。')
+    }
+    status(next?'已登入：'+session.user.email:'尚未登入')
+  })
+  document.title = '旅途 Travel Planner V2.2 Beta';
 
-  document.title = '旅途 Travel Planner V2.1 Beta';
 })();
 </script>
 </html>
