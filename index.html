@@ -293,9 +293,12 @@ else systemTheme.addListener(applyTheme)
   }
   if(callbackError||param('token_hash'))cleanCallback()
   // BEGIN SUPABASE CLIENT
-  fields.before('正式驗收預覽 · 僅限專用測試帳號及虛構資料；正式連線尚未啟用')
-  status('等待預覽存取保護驗證，正式連線尚未啟用')
-  return
+  fields.before('正式環境驗收 · 僅使用專用測試帳號及虛構旅程，請勿登入既有會員')
+  if(!location.hostname.endsWith('.vercel.app') || location.hostname==='travel-planner-psi-ashen.vercel.app'){
+    status('此版本僅供受保護的驗收預覽使用');return
+  }
+  if(!window.supabase){status('雲端元件載入失敗');return}
+  const db=window.supabase.createClient('https://fkqnhfhlokxhwzwseywt.supabase.co','sb_publishable_hMrIsLPxyeNfFvQjQ1blPg_1JSjmOQI',authOptions)
   // END SUPABASE CLIENT
   // SIGNED_OUT can arrive before signOut() finishes its network request.
   // Keep the entry actions in sync with the guard that handles their clicks.
